@@ -1,0 +1,213 @@
+const SPREADSHEET_ID = '1SiN_3SJDCvh_7Jwdh6ESSTeVzDB7XJWJfrWTdAFUfUA';
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('لوحة متابعة Drop line')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function getSpreadsheet() {
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
+function getSheetSafe(ss, name) {
+  if (!name) return null;
+  const exact = ss.getSheetByName(name);
+  if (exact) return exact;
+  const clean = String(name || '').trim().toLowerCase();
+  const sheets = ss.getSheets();
+  for (let i = 0; i < sheets.length; i++) {
+    if (sheets[i].getName().trim().toLowerCase() === clean) return sheets[i];
+  }
+  // بحث جزئي ذكي في حال اختلاف بسيط في الاسم
+  for (let i = 0; i < sheets.length; i++) {
+    const sName = sheets[i].getName().trim().toLowerCase();
+    if (sName.indexOf(clean) !== -1 || clean.indexOf(sName) !== -1) return sheets[i];
+  }
+  return null;
+}
+
+function normalizePin(val) {
+  const s = String(val == null ? '' : val).trim();
+  return /^\d+$/.test(s) ? String(Number(s)) : s;
+}
+
+function getUsers() {
+  const ss = getSpreadsheet();
+  const sheet = getSheetSafe(ss, 'الموظفين');
+  if (!sheet) throw new Error('لم يتم العثور على ورقة "الموظفين".');
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) throw new Error('ورقة الموظفين فارغة.');
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+  const users = [];
+  const seen = {};
+  for (let i = 0; i < data.length; i++) {
+    const u = String(data[i][0] || '').trim();
+    if (u && !seen[u]) {
+      seen[u] = true;
+      users.push(u);
+    }
+  }
+  return users;
+}
+
+function verifyLogin(username, pin) {
+  try {
+    const ss = getSpreadsheet();
+    const sheet = getSheetSafe(ss, 'الموظفين');
+    if (!sheet) return { success: false, message: 'ورقة الموظفين غير موجودة' };
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return { success: false, message: 'ورقة الموظفين فارغة' };
+
+    const data = sheet.getRange(2, 1, lastRow - 1, 2).getDisplayValues();
+    const targetUser = String(username || '').trim();
+    const targetPin = normalizePin(pin);
+
+    for (let i = 0; i < data.length; i++) {
+      if (String(data[i][0] || '').trim() === targetUser && normalizePin(data[i][1]) === targetPin) {
+        return { success: true, username: targetUser };
+      }
+    }
+    return { success: false, message: 'اسم المستخدم أو رمز الدخول غير صحيح' };
+  } catch (e) {
+    return { success: false, message: 'خطأ في التحقق: ' + e.message };
+  }
+}
+
+function readSheetValues(ss, name) {
+  const sh = getSheetSafe(ss, name);
+  if (!sh || sh.getLastRow() === 0 || sh.getLastColumn() === 0) {
+    return { headers: [], rows: [] };
+  }
+  const vals = sh.getDataRange().getDisplayValues();
+  return {
+    headers: vals[0],
+    rows: vals.slice(1).filter(r => r.some(c => String(c).trim() !== ''))
+  };
+}
+
+// قراءة ورقة نسب الإن أصين كاملة بدون حذف الفواصل لاكتشاف الجداول المتعددة (المدن + المشرفين)
+function readRawGrid(ss, name) {
+  const sh = getSheetSafe(ss, name);
+  if (!sh || sh.getLastRow() === 0 || sh.getLastColumn() === 0) {
+    return [];
+  }
+  return sh.getDataRange().getDisplayValues();
+}
+
+function formatArabicTimestamp(date) {
+  const months = [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+  ];
+  const cairoStr = Utilities.formatDate(date, 'Africa/Cairo', 'yyyy-MM-dd HH:mm:ss');
+  const parts = cairoStr.split(' ');
+  const dParts = parts[0].split('-');
+  const tParts = parts[1].split(':');
+
+  const year = dParts[0];
+  const monthIdx = parseInt(dParts[1], 10) - 1;
+  const day = parseInt(dParts[2], 10);
+
+  let hour = parseInt(tParts[0], 10);
+  const ampm = hour >= 12 ? 'م' : 'ص';
+  hour = hour % 12;
+  if (hour === 0) hour = 12;
+  const hh = hour < 10 ? '0' + hour : '' + hour;
+
+  return day + ' ' + months[monthIdx] + ' ' + year + '، ' + hh + ':' + tParts[1] + ':' + tParts[2] + ' ' + ampm;
+}
+
+// جلب بيانات لوحة العمليات والمناديب (القوة + التارجت + خريطة التغطية الخام)
+function getOperationsData() {
+  const ss = getSpreadsheet();
+  const force = readSheetValues(ss, 'القوة');
+  const targets = readSheetValues(ss, 'تارجت المناطق');
+  const heatmapRaw = readRawGrid(ss, 'نسبه الان اصين ٪');
+  const nowFormatted = formatArabicTimestamp(new Date());
+
+  return {
+    force: force,
+    targets: targets,
+    heatmapRaw: heatmapRaw,
+    lastUpdated: nowFormatted,
+    walletsUpdated: nowFormatted
+  };
+}
+
+// جلب بيانات الكومبلاينس ريبورت (يبحث عن الورقة بأكثر من اسم محتمل)
+function getComplianceData() {
+  const ss = getSpreadsheet();
+  const candidates = ['ComplianceReport', 'Compliance Report', 'Compliance', 'المخالفات', 'تقرير المخالفات'];
+  let foundSheet = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const exact = ss.getSheetByName(candidates[i]);
+    if (exact) {
+      foundSheet = exact;
+      break;
+    }
+  }
+  if (!foundSheet) {
+    foundSheet = getSheetSafe(ss, 'ComplianceReport') || getSheetSafe(ss, 'المخالفات');
+  }
+
+  if (!foundSheet || foundSheet.getLastRow() === 0 || foundSheet.getLastColumn() === 0) {
+    return { sheetName: 'ComplianceReport', headers: [], rows: [] };
+  }
+
+  const vals = foundSheet.getDataRange().getDisplayValues();
+  // في حال وجود صفوف فارغة بالأعلى، نحدد أول صف يحتوي على عناوين حقيقية
+  let headerIdx = 0;
+  for (let i = 0; i < Math.min(vals.length, 5); i++) {
+    const nonEmpty = vals[i].filter(c => String(c).trim() !== '').length;
+    if (nonEmpty >= 2) {
+      headerIdx = i;
+      break;
+    }
+  }
+
+  return {
+    sheetName: foundSheet.getName(),
+    headers: vals[headerIdx] || [],
+    rows: vals.slice(headerIdx + 1).filter(r => r.some(c => String(c).trim() !== ''))
+  };
+}
+
+// جلب بيانات "بدون شيفتات" لكل المدن مرة واحدة
+function getNoShiftsAll() {
+  const ss = getSpreadsheet();
+  const cities = [
+    { key: 'طنطا', sheet: 'بدون شيفتات طنطا' },
+    { key: 'المحلة', sheet: 'بدون شيفتات المحلة' },
+    { key: 'المنصورة', sheet: 'بدون شيفتات المنصورة' },
+    { key: 'الإسكندرية', sheet: 'بدون شيفتات الاسكندرية' }
+  ];
+  const result = {};
+  cities.forEach(c => {
+    result[c.key] = readSheetValues(ss, c.sheet);
+  });
+  return result;
+}
+
+// جلب عدد السجلات لمجموعة أوراق
+function getGroupCounts(sheetNames) {
+  const ss = getSpreadsheet();
+  const counts = {};
+  (sheetNames || []).forEach(name => {
+    const sh = getSheetSafe(ss, name);
+    counts[name] = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
+  });
+  return counts;
+}
+
+function getSheetData(sheetName) {
+  const ss = getSpreadsheet();
+  const data = readSheetValues(ss, sheetName);
+  return {
+    sheetName: sheetName,
+    headers: data.headers,
+    rows: data.rows
+  };
+}
