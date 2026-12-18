@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة متابعة Drop line</title>
+  <style>
+    /* الثيم الفاتح الافتراضي مطابق للصورة تماماً */
+    :root {
+      --bg: #eef5f9;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --card-inner: #f5f9fc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dce7f0;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: #e0f2fe;
+      --accent-text: #ffffff;
+      --danger-bg: #fee2e2;
+      --danger-text: #dc2626;
+      --success-bg: #dcfce7;
+      --success-text: #15803d;
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    /* الثيم الداكن عند التبديل */
+    body.dark {
+      --bg: #080e1a;
+      --surface: #0f172a;
+      --card: #131f33;
+      --card-inner: #0d1626;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-text: #082f49;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; padding: 14px 24px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand-logo { font-size: 23px; font-weight: 900; color: var(--accent); letter-spacing: -0.5px; }
+    .brand-divider { width: 1px; height: 20px; background: var(--border); }
+    .brand-sub { font-size: 14px; font-weight: 700; color: var(--text); }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn-pill {
+      padding: 7px 14px; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer;
+      font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    .user-chip {
+      padding: 5px 12px 5px 6px; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--text); font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .user-avatar {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--accent);
+      color: var(--accent-text); font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-logout {
+      background: var(--danger-bg); color: var(--danger-text); border: 1px solid #fecaca;
+    }
+    .btn-logout:hover { opacity: 0.9; color: var(--danger-text); border-color: var(--danger-text); }
+
+    /* Login View */
+    .login-wrapper {
+      min-height: calc(100vh - 70px); display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 410px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 32px; box-shadow: var(--shadow);
+    }
+    .login-card h2 { margin: 0 0 6px; text-align: center; font-size: 22px; color: var(--accent); }
+    .login-card p { margin: 0 0 24px; text-align: center; color: var(--muted); font-size: 14px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+    .form-control {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--text); font-size: 13.5px; outline: none;
+    }
+    .form-control:focus { border-color: var(--accent); background: var(--surface); }
+    .btn-primary {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent);
+      color: var(--accent-text); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error-msg { color: var(--danger-text); font-size: 13px; margin-top: 12px; text-align: center; display: none; font-weight: 600; }
+
+    /* Main Container & Navigation */
+    .app-container { display: none; padding: 16px 24px 40px; max-width: 1700px; margin: 0 auto; }
+    .nav-bar {
+      display: flex; align-items: center; gap: 6px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px; padding: 7px 10px;
+      overflow-x: auto; margin-bottom: 18px; white-space: nowrap; box-shadow: var(--shadow);
+    }
+    .nav-tab {
+      padding: 8px 13px; border: none; border-radius: 10px; background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-tab:hover { color: var(--text); background: var(--card-inner); }
+    .nav-tab.active { background: var(--accent); color: var(--accent-text); }
+    .tab-ico { font-size: 14px; opacity: 0.9; }
+
+    /* Operations 2-Column Layout (مطابق للصورة: الخريطة يمين عريضة والتارجت يسار) */
+    .ops-grid {
+      display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-bottom: 18px; align-items: start;
+    }
+    @media (max-width: 1120px) { .ops-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .panel-title { margin: 0; font-size: 16px; font-weight: 800; color: var(--text); }
+    .panel-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* Segmented Toggle (حسب المدينة / حسب المشرف) */
+    .seg-toggle {
+      display: inline-flex; background: var(--card-inner); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      transition: 0.15s;
+    }
+    .seg-btn.active {
+      background: var(--surface); color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* Update Info Strip */
+    .update-strip {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+      padding: 8px 14px; margin-bottom: 14px; font-size: 12px; color: #0369a1; font-weight: 600;
+    }
+    body.dark .update-strip {
+      background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.25); color: #7dd3fc;
+    }
+
+    /* Quick Filter Chips inside Heatmap */
+    .chip-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .filter-chip {
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      padding: 6px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; transition: 0.15s;
+    }
+    .filter-chip:hover { background: var(--card-inner); border-color: var(--border); }
+    .filter-chip.active {
+      background: var(--accent); color: var(--accent-text);
+    }
+
+    /* Heatmap Table */
+    .hm-table th {
+      background: transparent; border-bottom: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; padding: 10px 8px;
+    }
+    .hm-table th:first-child, .hm-table td:first-child { text-align: right; }
+    .hm-table td {
+      padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center;
+    }
+    .hm-row { cursor: pointer; transition: background 0.12s; }
+    .hm-row:hover td { background: var(--card-inner); }
+    .hm-row.selected-row td { background: var(--accent-soft); }
+    .heat-cell {
+      display: inline-block; min-width: 64px; text-align: center; padding: 5px 10px;
+      border-radius: 8px; font-weight: 800; font-size: 12px; direction: ltr;
+    }
+    .heat-high { background: #dcfce7; color: #15803d; }
+    .heat-mid { background: #fef3c7; color: #b45309; }
+    .heat-low { background: #fee2e2; color: #dc2626; }
+
+    /* Target Progress Cards */
+    .target-card {
+      background: var(--card-inner); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .target-card:last-child { margin-bottom: 0; }
+    .target-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-weight: 800; font-size: 14px; direction: ltr;
+    }
+    .target-area { color: var(--text); }
+    .target-ratio { color: var(--muted); font-size: 13px; }
+    .progress-track {
+      height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 10px; direction: ltr;
+    }
+    body.dark .progress-track { background: #1e293b; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
+    .target-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); font-weight: 600;
+    }
+
+    /* Filter Bar & Custom Multi-Select Dropdowns */
+    .filter-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .search-box-wrap {
+      flex: 1; min-width: 240px; position: relative; display: flex; align-items: center;
+    }
+    .search-box-wrap .search-ico {
+      position: absolute; inset-inline-start: 12px; color: var(--muted); font-size: 14px; pointer-events: none;
+    }
+    .search-box-wrap .form-control {
+      padding-inline-start: 34px; background: var(--card-inner);
+    }
+
+    /* Multi-Select Dropdown Component */
+    .ms-dropdown { position: relative; min-width: 185px; }
+    .ms-btn {
+      width: 100%; padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      transition: 0.15s;
+    }
+    .ms-btn:hover, .ms-dropdown.open .ms-btn { border-color: var(--accent); background: var(--surface); }
+    .ms-btn.has-selection {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    body.dark .ms-btn.has-selection { color: #38bdf8; }
+    .ms-arrow { font-size: 11px; opacity: 0.75; }
+
+    .ms-menu {
+      display: none; position: absolute; top: calc(100% + 6px); inset-inline-end: 0;
+      min-width: 240px; max-width: 310px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15); z-index: 999;
+      padding: 8px;
+    }
+    .ms-dropdown.open .ms-menu { display: block; }
+    .ms-actions {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 6px 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px;
+    }
+    .ms-action-link {
+      background: none; border: none; color: var(--accent); font-size: 12px;
+      font-weight: 700; cursor: pointer; padding: 2px 4px;
+    }
+    .ms-action-link:hover { text-decoration: underline; }
+    .ms-search {
+      width: 100%; padding: 6px 10px; margin-bottom: 6px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card-inner); color: var(--text);
+      font-size: 12px; outline: none;
+    }
+    .ms-list { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .ms-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px;
+      cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text); user-select: none;
+    }
+    .ms-item:hover { background: var(--card-inner); }
+    .ms-item input[type="checkbox"] {
+      width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; margin: 0;
+    }
+    .ms-item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-item-count { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    /* Active Filter Summary Tags */
+    .active-filters-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .active-tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+      border-radius: 99px; background: var(--accent-soft); color: var(--accent);
+      font-size: 12px; font-weight: 700; border: 1px solid rgba(2, 132, 199, 0.25);
+    }
+    body.dark .active-tag { color: #38bdf8; }
+    .active-tag button {
+      background: none; border: none; color: inherit; font-weight: 900;
+      cursor: pointer; padding: 0; font-size: 13px; line-height: 1;
+    }
+
+    /* Riders Cards Grid (4 أعمدة كما في الصورة) */
+    .riders-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px;
+    }
+    .rider-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+      gap: 12px; box-shadow: var(--shadow); transition: transform 0.15s, border-color 0.15s;
+    }
+    .rider-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .rider-name {
+      font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.4;
+      direction: ltr; text-align: left;
+    }
+    .rider-meta {
+      font-size: 12px; color: var(--muted); display: flex; flex-direction: column;
+      gap: 4px; margin-top: 6px; font-weight: 600;
+    }
+    .rider-meta-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .phone-box {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px;
+    }
+    .phone-num { font-size: 13px; font-weight: 800; direction: ltr; color: var(--text); }
+    .phone-actions { display: flex; gap: 6px; }
+    .btn-wa {
+      background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; border-radius: 8px;
+      padding: 4px 10px; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer;
+    }
+    .btn-copy {
+      background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px;
+      padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .rider-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      text-align: center; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+    .rider-footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+
+    /* Compliance Report Cards & Modal */
+    .comp-summary-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .comp-stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .comp-stat-card .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .comp-stat-card .val { font-size: 22px; font-weight: 900; margin-top: 4px; color: var(--text); }
+
+    .comp-rider-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: var(--shadow); transition: 0.15s; position: relative;
+    }
+    .comp-rider-card:hover {
+      border-color: var(--danger-text); transform: translateY(-2px);
+    }
+    .comp-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .comp-total-badge {
+      background: var(--danger-bg); color: var(--danger-text); border: 1px solid #fecaca;
+      padding: 5px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .comp-type-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .comp-type-pill {
+      background: var(--card-inner); border: 1px solid var(--border); color: var(--text);
+      padding: 3px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    }
+    .comp-click-hint {
+      font-size: 11.5px; color: var(--accent); font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 8px; border-top: 1px dashed var(--border);
+    }
+
+    /* Compliance Rider Violations Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px); z-index: 2000; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 880px; max-height: 88vh; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .modal-head {
+      background: var(--surface); padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .modal-close {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--text); font-size: 18px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: var(--danger-bg); color: var(--danger-text); }
+    .modal-body {
+      padding: 20px 22px; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px;
+    }
+    @media (max-width: 600px) { .modal-body { grid-template-columns: 1fr; } }
+
+    .violation-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-inline-start: 4px solid var(--danger-text);
+      border-radius: 14px; padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .violation-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+    }
+    .violation-title { font-size: 14px; font-weight: 800; color: var(--danger-text); }
+    .violation-num {
+      font-size: 11px; font-weight: 800; background: var(--card-inner);
+      border: 1px solid var(--border); padding: 2px 8px; border-radius: 99px; color: var(--muted);
+    }
+    .violation-fields {
+      display: flex; flex-direction: column; gap: 6px; font-size: 12.5px;
+    }
+    .v-field-row {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding-bottom: 5px; border-bottom: 1px solid var(--card-inner);
+    }
+    .v-field-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .v-key { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .v-val { color: var(--text); font-weight: 700; text-align: end; word-break: break-word; }
+
+    /* Badges */
+    .badge { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; display: inline-block; }
+    .badge-green { background: var(--success-bg); color: var(--success-text); }
+    .badge-red { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-count { background: rgba(0,0,0,0.08); padding: 1px 7px; border-radius: 99px; font-size: 11px; margin-inline-start: 4px; }
+    body.dark .badge-count { background: rgba(255,255,255,0.15); }
+
+    /* Kanban for No Shifts */
+    .kanban-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; align-items: start;
+    }
+    .kanban-col {
+      background: var(--card-inner); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    }
+    .kanban-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-weight: 800; font-size: 14px;
+    }
+    .kanban-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 12px; margin-bottom: 8px; font-size: 12px; font-weight: 700;
+    }
+
+    /* Sub-tabs & Filter Pills */
+    .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .sub-tab-btn {
+      padding: 7px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-inner); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .sub-tab-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    /* Links Cards */
+    .links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .link-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .link-card-title { font-size: 15px; font-weight: 800; }
+    .link-card-url { font-size: 12px; color: var(--muted); direction: ltr; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .link-card-btn {
+      display: block; width: 100%; text-align: center; padding: 10px; border-radius: 10px;
+      background: var(--accent); color: var(--accent-text); font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+
+    /* General Data Table */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: start; white-space: nowrap; }
+    th { background: var(--card-inner); color: var(--muted); font-weight: 700; }
+    tr:hover td { background: rgba(2, 132, 199, 0.04); }
+    a.sheet-link { color: var(--accent); text-decoration: none; font-weight: 700; }
+    .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .loader { text-align: center; padding: 45px; color: var(--accent); font-weight: 800; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="topbar">
+    <div class="brand-box">
+      <span class="brand-logo" id="appTitle">Drop line</span>
+      <span class="brand-divider"></span>
+      <span class="brand-sub" id="appSub">إدارة العمليات والأسطول</span>
+    </div>
+    <div class="controls">
+      <button class="btn-pill" onclick="refreshCurrentData()" id="refreshBtn" style="display:none;" title="تحديث البيانات">↻ تحديث</button>
+      <button class="btn-pill" onclick="toggleTheme()" id="themeBtn">☾ الوضع الداكن</button>
+      <button class="btn-pill" onclick="toggleLang()" id="langBtn">文A EN</button>
+      <div class="user-chip" id="userChip" style="display:none;">
+        <span class="user-avatar" id="userInitials">MD</span>
+        <span id="userNameTxt"></span>
+      </div>
+      <button class="btn-pill btn-logout" onclick="logout()" id="logoutBtn" style="display:none;">↪ خروج</button>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <div class="login-wrapper" id="loginView">
+    <div class="login-card">
+      <h2 id="loginTitle">Drop line</h2>
+      <p>تسجيل الدخول إلى لوحة متابعة العمليات</p>
+      <div class="form-group">
+        <label>اسم المستخدم (Username)</label>
+        <select id="usernameSelect" class="form-control"><option value="">جاري التحميل...</option></select>
+      </div>
+      <div class="form-group">
+        <label>رمز الدخول (PIN)</label>
+        <input type="password" id="pinInput" class="form-control" placeholder="****" inputmode="numeric"
+               onkeydown="if(event.key==='Enter') handleLogin()">
+      </div>
+      <button class="btn-primary" onclick="handleLogin()" id="loginBtn">دخول</button>
+      <div class="error-msg" id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app-container" id="appView">
+    <nav class="nav-bar" id="topNav"></nav>
+    <div id="mainLoader" class="loader" style="display:none;">جاري تحميل البيانات...</div>
+    <div id="contentArea"></div>
+  </div>
+
+  <!-- Compliance Details Modal (عرض كل مخالفة في كارت منفصل عند الضغط على المندوب) -->
+  <div class="modal-backdrop" id="compModal" onclick="if(event.target===this) closeCompModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 class="panel-title" id="compModalTitle">تفاصيل مخالفات المندوب</h3>
+          <p class="panel-sub" id="compModalSub"></p>
+        </div>
+        <button class="modal-close" onclick="closeCompModal()">✕</button>
+      </div>
+      <div class="modal-body" id="compModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= GITHUB PAGES STANDALONE GOOGLE SHEETS ENGINE ================= */
+    var SPREADSHEET_ID = '16gG-OudRaERovhPW-c9Dxep5Vdr00SKkU7CtmKIM_8k';
+    var __sheetCacheVersion = Date.now();
+    var __rawSheetCache = {};
+    var __resolvedSheetNames = {};
+    var __defaultTabPromise = null;
+    var __defaultTabOwner = null;
+    var __jsonpCounter = 0;
+
+    // بدائل ذكية لأسماء الأوراق لمحاكاة getSheetSafe في Code.gs بدقة
+    var SHEET_CANDIDATES = {
+      'الموظفين': ['الموظفين', 'الموظفون', 'موظفين', 'Users'],
+      'القوة': ['القوة', 'القوه', 'قوة', 'Force'],
+      'تارجت المناطق': ['تارجت المناطق', 'تارجت مناطق', 'التارجت'],
+      'نسبه الان اصين ٪': ['نسبه الان اصين ٪', 'نسبة الان اصين ٪', 'نسبه الان اصين %', 'نسبة الان اصين %', 'نسبه الان اصين', 'نسبة الان اصين', 'نسبه الإن أصين ٪', 'نسبة الإن أصين ٪'],
+      'ComplianceReport': ['ComplianceReport', 'Compliance Report', 'compliance report', 'Compliance', 'المخالفات', 'تقرير المخالفات'],
+      'بدون شيفتات طنطا': ['بدون شيفتات طنطا'],
+      'بدون شيفتات المحلة': ['بدون شيفتات المحلة', 'بدون شيفتات المحله'],
+      'بدون شيفتات المنصورة': ['بدون شيفتات المنصورة', 'بدون شيفتات المنصوره'],
+      'بدون شيفتات الاسكندرية': ['بدون شيفتات الاسكندرية', 'بدون شيفتات الإسكندرية', 'بدون شيفتات اسكندرية', 'بدون شيفتات الاسكندريه'],
+      'الي عارض شيفتات': ['الي عارض شيفتات', 'اللي عارض شيفتات', 'الى عارض شيفتات'],
+      'الي مختار': ['الي مختار', 'اللي مختار', 'الى مختار'],
+      'الساعات': ['الساعات', 'ساعات'],
+      'رد فورم بوتشات الدلتا': ['رد فورم بوتشات الدلتا'],
+      'رد فورم التسويات': ['رد فورم التسويات'],
+      'رد فورم الاوردرات المتكنسله': ['رد فورم الاوردرات المتكنسله', 'رد فورم الاوردرات المتكنسلة', 'رد فورم الأوردرات المتكنسلة', 'رد فورم الأوردرات المتكنسله'],
+      'رد فورم الاوردرات الشريك': ['رد فورم الاوردرات الشريك', 'رد فورم الأوردرات الشريك'],
+      'رد فورم توريد فوري بلخطاء': ['رد فورم توريد فوري بلخطاء', 'رد فورم توريد فوري بالخطأ', 'رد فورم توريد فوري بالخطاء', 'رد فورم توريد فوري بلخطأ'],
+      'Hiring sheet': ['Hiring sheet', 'Hiring Sheet', 'hiring sheet'],
+      'Riders Accounts': ['Riders Accounts', 'Rider Accounts', 'riders accounts'],
+      'Reactivation': ['Reactivation', 'reactivation'],
+      'تصالحات': ['تصالحات', 'التصالحات'],
+      'invalid': ['invalid', 'Invalid', 'INVALID'],
+      'الإقالات': ['الإقالات', 'الاقالات', 'إقالات', 'اقالات'],
+      'المحافظ الفعلية': ['المحافظ الفعلية', 'المحافظ الفعليه'],
+      'الاداء': ['الاداء', 'الأداء', 'اداء', 'أداء'],
+      'الفورم': ['الفورم', 'فورم'],
+      'رفع تعيين': ['رفع تعيين', 'رفع التعيين']
+    };
+
+    function __resetBackendCaches() {
+      __sheetCacheVersion = Date.now();
+      __rawSheetCache = {};
+      __defaultTabPromise = null;
+      __defaultTabOwner = null;
+    }
+
+    function __parseGvizJsonText(txt) {
+      var t = String(txt || '').trim();
+      if (!t || t.charAt(0) === '<') {
+        throw new Error('AUTH_REQUIRED');
+      }
+      var idx = t.indexOf('setResponse(');
+      var start = idx !== -1 ? t.indexOf('{', idx) : t.indexOf('{');
+      var end = t.lastIndexOf('}');
+      if (start === -1 || end === -1 || end <= start) {
+        throw new Error('INVALID_GVIZ_RESPONSE');
+      }
+      var jsonStr = t.substring(start, end + 1);
+      try {
+        return JSON.parse(jsonStr);
+      } catch (err) {
+        var fixed = jsonStr.replace(/new\s+Date\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+))?\s*\)/g,
+          function(_, y, m, d, hh, mm, ss) {
+            return '"Date(' + y + ',' + m + ',' + d + (hh !== undefined ? ',' + hh + ',' + mm + ',' + ss : '') + ')"';
+          });
+        return JSON.parse(fixed);
+      }
+    }
+
+    function __fetchGvizJsonp(sheetName, rangeStr, headersNum) {
+      return new Promise(function(resolve, reject) {
+        var cbName = '__dlGvizCb_' + (++__jsonpCounter) + '_' + Date.now();
+        var params = ['tqx=responseHandler:' + cbName];
+        if (headersNum !== undefined && headersNum !== null) params.push('headers=' + headersNum);
+        if (sheetName) params.push('sheet=' + encodeURIComponent(sheetName));
+        if (rangeStr) params.push('range=' + encodeURIComponent(rangeStr));
+        params.push('_=' + __sheetCacheVersion);
+
+        var script = document.createElement('script');
+        var timer = setTimeout(function() {
+          cleanup();
+          reject(new Error('انتهت مهلة الاتصال بشيت البيانات. تأكد من الاتصال بالإنترنت ومشاركة الشيت.'));
+        }, 20000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script && script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = function(res) {
+          cleanup();
+          if (!res || res.status === 'error') {
+            var msg = (res && res.errors && res.errors[0] && (res.errors[0].detailed_message || res.errors[0].message)) || 'خطأ في قراءة الورقة';
+            reject(new Error(msg));
+          } else {
+            resolve(res);
+          }
+        };
+
+        script.onerror = function() {
+          cleanup();
+          reject(new Error('تعذر الوصول إلى شيت Google. تأكد من جعل صلاحية المشاركة في الشيت: (أي شخص لديه الرابط - عارض / Anyone with the link - Viewer).'));
+        };
+
+        script.src = 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID + '/gviz/tq?' + params.join('&');
+        document.head.appendChild(script);
+      });
+    }
+
+    function __fetchGvizRaw(sheetName, rangeStr, headersNum) {
+      var hNum = (headersNum !== undefined && headersNum !== null) ? headersNum : 1;
+      if (window.location.protocol === 'file:') {
+        return __fetchGvizJsonp(sheetName, rangeStr, hNum);
+      }
+      var params = ['tqx=out:json', 'headers=' + hNum];
+      if (sheetName) params.push('sheet=' + encodeURIComponent(sheetName));
+      if (rangeStr) params.push('range=' + encodeURIComponent(rangeStr));
+      params.push('_=' + __sheetCacheVersion);
+
+      var url = 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID + '/gviz/tq?' + params.join('&');
+      return fetch(url, { cache: 'no-store', credentials: 'omit' })
+        .then(function(resp) {
+          if (!resp.ok) throw new Error('HTTP_' + resp.status);
+          return resp.text();
+        })
+        .then(function(txt) {
+          var parsed = __parseGvizJsonText(txt);
+          if (!parsed || parsed.status === 'error') {
+            var msg = (parsed && parsed.errors && parsed.errors[0] && (parsed.errors[0].detailed_message || parsed.errors[0].message)) || 'GVIZ_ERROR';
+            throw new Error(msg);
+          }
+          return parsed;
+        })
+        .catch(function() {
+          return __fetchGvizJsonp(sheetName, rangeStr, hNum);
+        });
+    }
+
+    function __pad2(n) {
+      return n < 10 ? '0' + n : '' + n;
+    }
+
+    function __formatGvizCell(cell) {
+      if (!cell || ((cell.v === null || cell.v === undefined) && (cell.f === null || cell.f === undefined))) {
+        return '';
+      }
+      if (cell.f !== null && cell.f !== undefined) {
+        return String(cell.f);
+      }
+      var v = cell.v;
+      if (v instanceof Date) {
+        return v.getFullYear() + '-' + __pad2(v.getMonth() + 1) + '-' + __pad2(v.getDate());
+      }
+      if (typeof v === 'string') {
+        var dm = v.match(/^Date\((\d+),(\d+),(\d+)/);
+        if (dm) {
+          return dm[1] + '-' + __pad2(parseInt(dm[2], 10) + 1) + '-' + __pad2(parseInt(dm[3], 10));
+        }
+        return v;
+      }
+      if (typeof v === 'boolean') {
+        return v ? 'TRUE' : 'FALSE';
+      }
+      return String(v);
+    }
+
+    function __tableToMatrix(table, includeHeaderRow) {
+      if (!table) return [];
+      var cols = table.cols || [];
+      var rows = table.rows || [];
+      var numCols = cols.length;
+      if (numCols === 0 && rows.length === 0) return [];
+
+      var matrix = [];
+      if (includeHeaderRow) {
+        var hasLabels = (table.parsedNumHeaders > 0) || cols.some(function(c) { return String(c && c.label || '').trim() !== ''; });
+        if (hasLabels) {
+          matrix.push(cols.map(function(c) { return String(c && c.label != null ? c.label : ''); }));
+        }
+      }
+
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var cells = (r && r.c) ? r.c : [];
+        var rowArr = [];
+        for (var j = 0; j < numCols; j++) {
+          rowArr.push(__formatGvizCell(cells[j]));
+        }
+        matrix.push(rowArr);
+      }
+
+      // تقليم الأعمدة الفارغة في النهاية والصفوف الفارغة في الأسفل مع الحفاظ على مصفوفة مستطيلة متساوية الأعمدة
+      var maxCol = 0;
+      var lastNonEmptyRow = -1;
+      for (var rIdx = 0; rIdx < matrix.length; rIdx++) {
+        var row = matrix[rIdx];
+        var rowHasData = false;
+        for (var cIdx = row.length - 1; cIdx >= 0; cIdx--) {
+          if (String(row[cIdx] || '').trim() !== '') {
+            rowHasData = true;
+            if (cIdx + 1 > maxCol) maxCol = cIdx + 1;
+            break;
+          }
+        }
+        if (rowHasData) lastNonEmptyRow = rIdx;
+      }
+
+      if (lastNonEmptyRow === -1 || maxCol === 0) return [];
+
+      var trimmed = [];
+      for (var k = 0; k <= lastNonEmptyRow; k++) {
+        var sliced = matrix[k].slice(0, maxCol);
+        while (sliced.length < maxCol) sliced.push('');
+        trimmed.push(sliced);
+      }
+      return trimmed;
+    }
+
+    function __matrixSignature(mat) {
+      if (!mat || !mat.length) return 'EMPTY';
+      var sample = mat.slice(0, 4).map(function(r) { return r.join('|'); }).join('||');
+      return mat.length + 'x' + (mat[0] ? mat[0].length : 0) + ':' + sample;
+    }
+
+    function __fetchSingleSheetMatrix(sheetName) {
+      return __fetchGvizRaw(sheetName, null, 1).then(function(res) {
+        var mat = __tableToMatrix(res.table, true);
+        // إذا كان الصف الأول مجرد عنوان بانر مدمج من خلية واحدة فقط والجدول متعدد الأعمدة، نقرأ من الصف الثاني كعناوين حقيقية
+        if (mat.length > 1 && mat[0].length >= 2) {
+          var firstRowNonEmpty = mat[0].filter(function(c) { return String(c || '').trim() !== ''; }).length;
+          if (firstRowNonEmpty <= 1) {
+            return __fetchGvizRaw(sheetName, 'A2:ZZ', 1).then(function(res2) {
+              var mat2 = __tableToMatrix(res2.table, true);
+              return mat2.length ? mat2 : mat;
+            }).catch(function() { return mat; });
+          }
+        }
+        return mat;
+      });
+    }
+
+    function __getDefaultTabInfo() {
+      if (!__defaultTabPromise) {
+        __defaultTabPromise = __fetchSingleSheetMatrix(null).then(function(mat) {
+          return { matrix: mat, sig: __matrixSignature(mat) };
+        });
+      }
+      return __defaultTabPromise;
+    }
+
+    function __looksLikeForceSheet(mat) {
+      if (!mat || !mat.length || mat[0].length < 5) return false;
+      var hStr = mat[0].join(' ').toLowerCase();
+      var hits = 0;
+      ['wallet', 'محفظة', 'المحفظة', 'supervisor', 'مشرف', 'المشرف', 'accept', 'قبول', 'القبول', 'phone', 'هاتف', 'موبايل'].forEach(function(kw) {
+        if (hStr.indexOf(kw) !== -1) hits++;
+      });
+      return hits >= 2;
+    }
+
+    function __looksLikeEmployeesSheet(mat) {
+      if (!mat || !mat.length) return false;
+      if (__looksLikeForceSheet(mat)) return false;
+      if (mat[0].length <= 5) {
+        var hStr = mat[0].join(' ').toLowerCase();
+        var empWords = ['user', 'مستخدم', 'موظف', 'اسم', 'name', 'pin', 'رمز', 'باسورد', 'كود', 'password', 'دخول'];
+        for (var i = 0; i < empWords.length; i++) {
+          if (hStr.indexOf(empWords[i]) !== -1) return true;
+        }
+        if (mat[0].length <= 3) return true;
+      }
+      return false;
+    }
+
+    function __getSheetMatrixSafe(canonicalName, extraCandidates) {
+      if (!canonicalName) return Promise.resolve({ sheetName: '', matrix: [] });
+      if (__rawSheetCache[canonicalName]) {
+        return Promise.resolve(__rawSheetCache[canonicalName]);
+      }
+
+      return __getDefaultTabInfo().then(function(defInfo) {
+        var seen = {};
+        var candidates = [];
+        function addCand(c) {
+          var s = String(c || '').trim();
+          if (s && !seen[s]) { seen[s] = true; candidates.push(s); }
+        }
+        if (__resolvedSheetNames[canonicalName]) addCand(__resolvedSheetNames[canonicalName]);
+        addCand(canonicalName);
+        (extraCandidates || []).forEach(addCand);
+        (SHEET_CANDIDATES[canonicalName] || []).forEach(addCand);
+
+        var idx = 0;
+        var matchedDefaultCand = null;
+
+        function nextCandidate() {
+          if (idx >= candidates.length) {
+            // كل البدائل أعادت نفس بصمة الورقة الأولى الافتراضية (إما هذه الورقة هي فعلاً الورقة الأولى، أو الورقة غير موجودة أصلاً)
+            if (matchedDefaultCand && defInfo.matrix.length > 0) {
+              var allowDefault = false;
+              if (__defaultTabOwner === canonicalName) {
+                allowDefault = true;
+              } else if (!__defaultTabOwner) {
+                if (canonicalName === 'الموظفين' && __looksLikeEmployeesSheet(defInfo.matrix)) {
+                  __defaultTabOwner = 'الموظفين';
+                  allowDefault = true;
+                } else if (canonicalName === 'القوة' && __looksLikeForceSheet(defInfo.matrix)) {
+                  __defaultTabOwner = 'القوة';
+                  allowDefault = true;
+                } else if (canonicalName !== 'الموظفين' && !__looksLikeEmployeesSheet(defInfo.matrix) && !__looksLikeForceSheet(defInfo.matrix)) {
+                  __defaultTabOwner = canonicalName;
+                  allowDefault = true;
+                }
+              }
+              if (allowDefault) {
+                var okRes = { sheetName: matchedDefaultCand, matrix: defInfo.matrix };
+                __rawSheetCache[canonicalName] = okRes;
+                return okRes;
+              }
+            }
+            var emptyRes = { sheetName: canonicalName, matrix: [] };
+            __rawSheetCache[canonicalName] = emptyRes;
+            return emptyRes;
+          }
+
+          var cand = candidates[idx++];
+          return __fetchSingleSheetMatrix(cand).then(function(mat) {
+            var sig = __matrixSignature(mat);
+            if (sig !== defInfo.sig) {
+              __resolvedSheetNames[canonicalName] = cand;
+              var found = { sheetName: cand, matrix: mat };
+              __rawSheetCache[canonicalName] = found;
+              return found;
+            }
+            if (!matchedDefaultCand) matchedDefaultCand = cand;
+            return nextCandidate();
+          });
+        }
+
+        return nextCandidate();
+      });
+    }
+
+    function __readSheetValuesAsync(name, extraCandidates) {
+      return __getSheetMatrixSafe(name, extraCandidates).then(function(res) {
+        var vals = res.matrix;
+        if (!vals || !vals.length) {
+          return { sheetName: res.sheetName || name, headers: [], rows: [] };
+        }
+        return {
+          sheetName: res.sheetName || name,
+          headers: vals[0],
+          rows: vals.slice(1).filter(function(r) {
+            return r.some(function(c) { return String(c || '').trim() !== ''; });
+          })
+        };
+      });
+    }
+
+    function __normalizePin(val) {
+      var s = String(val == null ? '' : val).trim();
+      return /^\d+$/.test(s) ? String(Number(s)) : s;
+    }
+
+    function __formatArabicTimestamp(date) {
+      var months = [
+        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      ];
+      try {
+        var parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Africa/Cairo',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: false
+        }).formatToParts(date);
+        var map = {};
+        parts.forEach(function(p) { map[p.type] = p.value; });
+        var year = map.year;
+        var monthIdx = parseInt(map.month, 10) - 1;
+        var day = parseInt(map.day, 10);
+        var hour = parseInt(map.hour, 10) % 24;
+        var ampm = hour >= 12 ? 'م' : 'ص';
+        hour = hour % 12;
+        if (hour === 0) hour = 12;
+        var hh = hour < 10 ? '0' + hour : '' + hour;
+        return day + ' ' + months[monthIdx] + ' ' + year + '، ' + hh + ':' + map.minute + ':' + map.second + ' ' + ampm;
+      } catch (e) {
+        var y = date.getFullYear();
+        var m = date.getMonth();
+        var d = date.getDate();
+        var h = date.getHours();
+        var ap = h >= 12 ? 'م' : 'ص';
+        h = h % 12 || 12;
+        return d + ' ' + months[m] + ' ' + y + '، ' + __pad2(h) + ':' + __pad2(date.getMinutes()) + ':' + __pad2(date.getSeconds()) + ' ' + ap;
+      }
+    }
+
+    // الدوال الخلفية المطابقة تماماً لـ Code.gs
+    var __SERVER_API = {
+      getUsers: function() {
+        return __getSheetMatrixSafe('الموظفين').then(function(res) {
+          var vals = res.matrix;
+          if (!vals || !vals.length) {
+            throw new Error('لم يتم العثور على ورقة "الموظفين" أو تعذر الوصول للشيت.');
+          }
+          if (vals.length < 2) {
+            throw new Error('ورقة الموظفين فارغة.');
+          }
+          var users = [];
+          var seen = {};
+          for (var i = 1; i < vals.length; i++) {
+            var u = String(vals[i][0] || '').trim();
+            if (u && !seen[u]) {
+              seen[u] = true;
+              users.push(u);
+            }
+          }
+          return users;
+        });
+      },
+
+      verifyLogin: function(username, pin) {
+        return __getSheetMatrixSafe('الموظفين').then(function(res) {
+          var vals = res.matrix;
+          if (!vals || !vals.length) return { success: false, message: 'ورقة الموظفين غير موجودة' };
+          if (vals.length < 2) return { success: false, message: 'ورقة الموظفين فارغة' };
+
+          var targetUser = String(username || '').trim();
+          var targetPin = __normalizePin(pin);
+          var emptyPinRowIndices = [];
+
+          for (var i = 1; i < vals.length; i++) {
+            var rowUser = String(vals[i][0] || '').trim();
+            var rowPinRaw = String(vals[i][1] == null ? '' : vals[i][1]).trim();
+            var rowPinClean = rowPinRaw.replace(/,/g, '');
+            if (rowUser === targetUser) {
+              if (__normalizePin(rowPinRaw) === targetPin || __normalizePin(rowPinClean) === targetPin) {
+                return { success: true, username: targetUser };
+              }
+              if (rowPinRaw === '') {
+                emptyPinRowIndices.push(i + 1);
+              }
+            }
+          }
+
+          // معالجة حالة نادرة في gviz: إذا كان عمود الـ PIN رقمياً وأحد الموظفين لديه PIN نصي
+          if (emptyPinRowIndices.length > 0) {
+            var sheetName = res.sheetName || 'الموظفين';
+            var rowNum = emptyPinRowIndices[0];
+            return __fetchGvizRaw(sheetName, 'A' + rowNum + ':B' + rowNum, 0).then(function(rRes) {
+              var singleMat = __tableToMatrix(rRes.table, false);
+              if (singleMat.length > 0 && __normalizePin(singleMat[0][1]) === targetPin) {
+                return { success: true, username: targetUser };
+              }
+              return { success: false, message: 'اسم المستخدم أو رمز الدخول غير صحيح' };
+            }).catch(function() {
+              return { success: false, message: 'اسم المستخدم أو رمز الدخول غير صحيح' };
+            });
+          }
+
+          return { success: false, message: 'اسم المستخدم أو رمز الدخول غير صحيح' };
+        }).catch(function(e) {
+          return { success: false, message: 'خطأ في التحقق: ' + (e && e.message ? e.message : e) };
+        });
+      },
+
+      getOperationsData: function() {
+        return Promise.all([
+          __readSheetValuesAsync('القوة'),
+          __readSheetValuesAsync('تارجت المناطق'),
+          __getSheetMatrixSafe('نسبه الان اصين ٪')
+        ]).then(function(results) {
+          var nowFormatted = __formatArabicTimestamp(new Date());
+          return {
+            force: { headers: results[0].headers, rows: results[0].rows },
+            targets: { headers: results[1].headers, rows: results[1].rows },
+            heatmapRaw: results[2].matrix || [],
+            lastUpdated: nowFormatted,
+            walletsUpdated: nowFormatted
+          };
+        });
+      },
+
+      getComplianceData: function() {
+        var candidates = ['ComplianceReport', 'Compliance Report', 'Compliance', 'المخالفات', 'تقرير المخالفات'];
+        return __getSheetMatrixSafe('ComplianceReport', candidates).then(function(res) {
+          var vals = res.matrix;
+          if (!vals || !vals.length) {
+            return { sheetName: 'ComplianceReport', headers: [], rows: [] };
+          }
+          var headerIdx = 0;
+          for (var i = 0; i < Math.min(vals.length, 5); i++) {
+            var nonEmpty = vals[i].filter(function(c) { return String(c || '').trim() !== ''; }).length;
+            if (nonEmpty >= 2) {
+              headerIdx = i;
+              break;
+            }
+          }
+          return {
+            sheetName: res.sheetName || 'ComplianceReport',
+            headers: vals[headerIdx] || [],
+            rows: vals.slice(headerIdx + 1).filter(function(r) {
+              return r.some(function(c) { return String(c || '').trim() !== ''; });
+            })
+          };
+        });
+      },
+
+      getNoShiftsAll: function() {
+        var cities = [
+          { key: 'طنطا', sheet: 'بدون شيفتات طنطا' },
+          { key: 'المحلة', sheet: 'بدون شيفتات المحلة' },
+          { key: 'المنصورة', sheet: 'بدون شيفتات المنصورة' },
+          { key: 'الإسكندرية', sheet: 'بدون شيفتات الاسكندرية' }
+        ];
+        return Promise.all(cities.map(function(c) {
+          return __readSheetValuesAsync(c.sheet).then(function(d) {
+            return { key: c.key, data: { headers: d.headers, rows: d.rows } };
+          });
+        })).then(function(list) {
+          var result = {};
+          list.forEach(function(item) { result[item.key] = item.data; });
+          return result;
+        });
+      },
+
+      getGroupCounts: function(sheetNames) {
+        var names = sheetNames || [];
+        return Promise.all(names.map(function(name) {
+          return __readSheetValuesAsync(name).then(function(d) {
+            return { name: name, count: d.rows.length };
+          }).catch(function() {
+            return { name: name, count: 0 };
+          });
+        })).then(function(items) {
+          var counts = {};
+          items.forEach(function(it) { counts[it.name] = it.count; });
+          return counts;
+        });
+      },
+
+      getSheetData: function(sheetName) {
+        return __readSheetValuesAsync(sheetName).then(function(data) {
+          return {
+            sheetName: sheetName,
+            headers: data.headers,
+            rows: data.rows
+          };
+        });
+      }
+    };
+
+    // محاكي google.script.run للعمل مباشرة على GitHub Pages وأي استضافة ثابتة
+    (function initGoogleScriptRunShim() {
+      if (window.google && window.google.script && window.google.script.run) return;
+      function createRunner(onSuccess, onFailure) {
+        var runner = {
+          withSuccessHandler: function(fn) { return createRunner(fn, onFailure); },
+          withFailureHandler: function(fn) { return createRunner(onSuccess, fn); }
+        };
+        Object.keys(__SERVER_API).forEach(function(methodName) {
+          runner[methodName] = function() {
+            var args = Array.prototype.slice.call(arguments);
+            Promise.resolve()
+              .then(function() { return __SERVER_API[methodName].apply(null, args); })
+              .then(function(res) { if (typeof onSuccess === 'function') onSuccess(res); })
+              .catch(function(err) {
+                if (typeof onFailure === 'function') {
+                  onFailure(err instanceof Error ? err : new Error(String(err)));
+                } else {
+                  console.error('Error in ' + methodName + ':', err);
+                }
+              });
+          };
+        });
+        return runner;
+      }
+      window.google = window.google || {};
+      window.google.script = window.google.script || {};
+      window.google.script.run = createRunner(null, null);
+    })();
+  </script>
+  <script>
+    var isAr = true;
+    var activeTabKey = 'overview';
+    var activeSubIndex = 0;
+
+    // Caches
+    var opsCache = null;
+    var noShiftsCache = null;
+    var complianceCache = null;
+
+    // Heatmap & Riders Multi-Select Filter State
+    var heatmapMode = 'supervisor'; // 'city' أو 'supervisor'
+    var selectedCities = [];        // مصفوفة اختيار متعدد للمدن
+    var selectedSups = [];          // مصفوفة اختيار متعدد للمشرفين
+    var selectedLastDates = [];     // مصفوفة اختيار متعدد لأيام العمل الأخيرة
+
+    // Compliance Multi-Select Filter State
+    var selectedCompTypes = [];     // مصفوفة اختيار متعدد لأنواع المخالفات
+    var selectedCompCities = [];    // مصفوفة اختيار متعدد لمدن المخالفات
+    var groupedCompRiders = [];
+
+    // Table state
+    var currentHeaders = [];
+    var currentRows = [];
+    var filteredRows = [];
+    var currentPage = 1;
+    var PAGE_SIZE = 50;
+
+    var TABS = [
+      { key: 'overview', ico: '⊞', ar: 'لوحة العمليات', en: 'Operations', type: 'overview' },
+      { key: 'riders', ico: '👥', ar: 'المناديب', en: 'Riders', type: 'riders' },
+      { key: 'no_shifts', ico: '📅', ar: 'بدون شيفتات', en: 'No Shifts', type: 'noshifts' },
+      {
+        key: 'shifts', ico: '⇄', ar: 'متابعة الشيفتات', en: 'Shifts', type: 'group',
+        subs: [
+          { ar: 'الي عارض شيفتات', en: 'Offered Shifts', sheet: 'الي عارض شيفتات' },
+          { ar: 'الي مختار', en: 'Selected Shifts', sheet: 'الي مختار' }
+        ]
+      },
+      { key: 'hours', ico: '🕒', ar: 'الساعات', en: 'Hours', type: 'table', sheet: 'الساعات' },
+      {
+        key: 'forms_res', ico: '📋', ar: 'ردود الفورم', en: 'Form Responses', type: 'group',
+        subs: [
+          { ar: 'بوتشات الدلتا', en: 'Delta Batches', sheet: 'رد فورم بوتشات الدلتا' },
+          { ar: 'التسويات', en: 'Settlements', sheet: 'رد فورم التسويات' },
+          { ar: 'الأوردرات المتكنسلة', en: 'Cancelled', sheet: 'رد فورم الاوردرات المتكنسله' },
+          { ar: 'الأوردرات الشريك', en: 'Partner Orders', sheet: 'رد فورم الاوردرات الشريك' },
+          { ar: 'توريد فوري بالخطأ', en: 'Fawry Errors', sheet: 'رد فورم توريد فوري بلخطاء' }
+        ]
+      },
+      {
+        key: 'hiring_q', ico: '👤', ar: 'الاستعلام عن التعيينات', en: 'Hiring Inquiry', type: 'group',
+        subs: [
+          { ar: 'Hiring sheet', en: 'Hiring Sheet', sheet: 'Hiring sheet' },
+          { ar: 'Riders Accounts', en: 'Riders Accounts', sheet: 'Riders Accounts' },
+          { ar: 'Reactivation', en: 'Reactivation', sheet: 'Reactivation' },
+          { ar: 'تصالحات', en: 'Reconciliations', sheet: 'تصالحات' },
+          { ar: 'invalid', en: 'Invalid', sheet: 'invalid' }
+        ]
+      },
+      { key: 'dismissals', ico: '✕', ar: 'الإقالات', en: 'Dismissals', type: 'table', sheet: 'الإقالات' },
+      { key: 'wallets', ico: '💳', ar: 'المحافظ الفعلية', en: 'Wallets', type: 'table', sheet: 'المحافظ الفعلية' },
+      { key: 'perf', ico: '📊', ar: 'الأداء', en: 'Performance', type: 'table', sheet: 'الاداء' },
+      { key: 'compliance', ico: '🛡️', ar: 'ComplianceReport', en: 'ComplianceReport', type: 'compliance' },
+      { key: 'forms_links', ico: '📝', ar: 'رفع تذكرة فورم', en: 'Submit Ticket', type: 'cards', sheet: 'الفورم' },
+      { key: 'hiring_links', ico: '📤', ar: 'رفع تعيين', en: 'Upload Hiring', type: 'cards', sheet: 'رفع تعيين' }
+    ];
+
+    window.onload = function() {
+      loadUsers();
+      // إغلاق أي قائمة اختيار متعدد عند الضغط خارجها
+      document.addEventListener('click', function(e) {
+        if (!e.target.closest('.ms-dropdown')) {
+          document.querySelectorAll('.ms-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+          });
+        }
+      });
+      // إغلاق مودال المخالفات بزر Escape
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeCompModal();
+      });
+    };
+
+    function loadUsers() {
+      var select = document.getElementById('usernameSelect');
+      google.script.run
+        .withSuccessHandler(function(users) {
+          select.innerHTML = '<option value="">-- اختر المستخدم --</option>';
+          users.forEach(function(u) {
+            var opt = document.createElement('option');
+            opt.value = u; opt.textContent = u;
+            select.appendChild(opt);
+          });
+        })
+        .withFailureHandler(function(e) {
+          select.innerHTML = '<option value="">فشل التحميل</option>';
+          showLoginErr(e.message);
+        })
+        .getUsers();
+    }
+
+    function showLoginErr(msg) {
+      var err = document.getElementById('loginError');
+      err.textContent = msg; err.style.display = 'block';
+    }
+
+    function getInitials(name) {
+      var parts = String(name || '').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return String(name || 'U').substring(0, 2).toUpperCase();
+    }
+
+    function handleLogin() {
+      var user = document.getElementById('usernameSelect').value;
+      var pin = document.getElementById('pinInput').value;
+      var btn = document.getElementById('loginBtn');
+      if (!user || !pin) return showLoginErr('يرجى اختيار المستخدم وإدخال رمز الدخول');
+
+      btn.disabled = true; btn.textContent = 'جاري التحقق...';
+      document.getElementById('loginError').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false; btn.textContent = 'دخول';
+          if (res.success) {
+            document.getElementById('loginView').style.display = 'none';
+            document.getElementById('appView').style.display = 'block';
+
+            document.getElementById('userChip').style.display = 'inline-flex';
+            document.getElementById('userNameTxt').textContent = res.username;
+            document.getElementById('userInitials').textContent = getInitials(res.username);
+            document.getElementById('logoutBtn').style.display = 'inline-flex';
+            document.getElementById('refreshBtn').style.display = 'inline-flex';
+
+            buildNav();
+            selectTab('overview', 0);
+          } else {
+            showLoginErr(res.message);
+          }
+        })
+        .withFailureHandler(function(e) {
+          btn.disabled = false; btn.textContent = 'دخول';
+          showLoginErr(e.message);
+        })
+        .verifyLogin(user, pin);
+    }
+
+    function refreshCurrentData() {
+      if (typeof __resetBackendCaches === 'function') __resetBackendCaches();
+      opsCache = null;
+      noShiftsCache = null;
+      complianceCache = null;
+      selectTab(activeTabKey, activeSubIndex);
+    }
+
+    function buildNav() {
+      var nav = document.getElementById('topNav');
+      nav.innerHTML = '';
+      TABS.forEach(function(tab) {
+        var btn = document.createElement('button');
+        btn.className = 'nav-tab' + (activeTabKey === tab.key ? ' active' : '');
+        btn.innerHTML = '<span class="tab-ico">' + tab.ico + '</span><span>' + (isAr ? tab.ar : tab.en) + '</span>';
+        btn.onclick = function() { selectTab(tab.key, 0); };
+        nav.appendChild(btn);
+      });
+    }
+
+    function getTab(key) {
+      return TABS.find(function(t) { return t.key === key; }) || TABS[0];
+    }
+
+    function setLoading(show) {
+      document.getElementById('mainLoader').style.display = show ? 'block' : 'none';
+      if (show) document.getElementById('contentArea').innerHTML = '';
+    }
+
+    function ensureOpsLoaded(callback) {
+      if (opsCache) {
+        callback();
+        return;
+      }
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(function(data) {
+          opsCache = data;
+          opsCache.parsedRiders = parseRiders(data.force);
+          opsCache.parsedHeatmaps = splitHeatmapTables(data.heatmapRaw, opsCache.parsedRiders);
+          // إذا لم يتوفر جدول مشرفين، نبدأ بالمدن تلقائياً والعكس
+          if (!opsCache.parsedHeatmaps.supervisor.rows.length && opsCache.parsedHeatmaps.city.rows.length) {
+            heatmapMode = 'city';
+          }
+          document.getElementById('appSub').textContent =
+            (isAr ? 'إدارة العمليات والأسطول • ' : 'Operations & Fleet • ') +
+            data.force.rows.length + (isAr ? ' مندوب' : ' Riders');
+          setLoading(false);
+          callback();
+        })
+        .withFailureHandler(onErr)
+        .getOperationsData();
+    }
+
+    function selectTab(key, subIdx) {
+      activeTabKey = key;
+      activeSubIndex = subIdx || 0;
+      currentPage = 1;
+      buildNav();
+
+      var tab = getTab(key);
+      if (tab.type === 'overview' || tab.type === 'riders') {
+        ensureOpsLoaded(function() {
+          renderOpsOrRiders(tab.type === 'overview');
+        });
+      } else if (tab.type === 'compliance') {
+        // نضمن تحميل بيانات المناديب أولاً لربط المدينة أو المشرف بالمندوب لو مش موجودين في شيت المخالفات
+        ensureOpsLoaded(function() {
+          if (complianceCache) {
+            renderComplianceView();
+          } else {
+            setLoading(true);
+            google.script.run
+              .withSuccessHandler(function(cData) {
+                complianceCache = cData;
+                setLoading(false);
+                renderComplianceView();
+              })
+              .withFailureHandler(onErr)
+              .getComplianceData();
+          }
+        });
+      } else if (tab.type === 'noshifts') {
+        if (noShiftsCache) {
+          renderNoShifts('الكل');
+        } else {
+          setLoading(true);
+          google.script.run
+            .withSuccessHandler(function(data) {
+              noShiftsCache = data;
+              setLoading(false);
+              renderNoShifts('الكل');
+            })
+            .withFailureHandler(onErr)
+            .getNoShiftsAll();
+          }
+      } else {
+        setLoading(true);
+        var sheetName = tab.type === 'group' ? tab.subs[activeSubIndex].sheet : tab.sheet;
+        google.script.run
+          .withSuccessHandler(function(data) {
+            setLoading(false);
+            currentHeaders = data.headers;
+            currentRows = data.rows;
+            filteredRows = data.rows;
+            if (tab.type === 'cards') {
+              renderCardsView(tab, data.rows);
+            } else {
+              renderTableView(tab);
+              if (tab.type === 'group') loadSubCounts(tab);
+            }
+          })
+          .withFailureHandler(onErr)
+          .getSheetData(sheetName);
+      }
+    }
+
+    /* ================= SMART HEATMAP SPLITTER (المدن لوحدها والمشرفين لوحدها من نفس الورقة) ================= */
+    function normStr(s) {
+      return String(s || '').trim().toLowerCase()
+        .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    }
+
+    function isHeaderKeywordCell(cellVal) {
+      var c0 = normStr(cellVal);
+      if (!c0) return false;
+      var headerWords = ['المدينه', 'المدينة', 'المدن', 'المنطقه', 'المنطقة', 'الزون', 'city', 'zone', 'area', 'المشرف', 'المشرفين', 'supervisor', 'التاريخ'];
+      for (var i = 0; i < headerWords.length; i++) {
+        if (c0.indexOf(normStr(headerWords[i])) !== -1) return true;
+      }
+      return false;
+    }
+
+    function isHeaderLikeRow(row, knownEntitiesSet) {
+      var nonEmpty = row.filter(function(c) { return String(c || '').trim() !== ''; });
+      if (nonEmpty.length === 0) return false;
+
+      var c0 = normStr(row[0]);
+      if (c0 && !knownEntitiesSet[c0] && isHeaderKeywordCell(row[0])) return true;
+
+      if (nonEmpty.length < 2) return false;
+
+      // إذا لم تكن الخلية الأولى مدينة أو مشرفاً معروفاً، والخلايا التالية لا تحتوي على علامة % (أي تواريخ مثل 16 ديسمبر)
+      var hasPct = row.slice(1).some(function(c) { return String(c).indexOf('%') !== -1 || String(c).indexOf('٪') !== -1; });
+      if (!hasPct && !knownEntitiesSet[c0]) return true;
+
+      return false;
+    }
+
+    function splitHeatmapTables(rawGrid, riders) {
+      var emptyResult = {
+        city: { headers: [], rows: [] },
+        supervisor: { headers: [], rows: [] }
+      };
+      if (!rawGrid || !rawGrid.length) return emptyResult;
+
+      var citySet = {};
+      var supSet = {};
+      var knownAll = {};
+
+      // أسماء المدن الشائعة + المدن والمشرفين الفعليين من ورقة القوة
+      ['tanta', 'alex', 'alexandria', 'mansoura', 'al mahallah al kubra', 'mahalla', 'طنطا', 'الاسكندرية', 'المنصورة', 'المحلة', 'المحلة الكبرى'].forEach(function(c) {
+        citySet[normStr(c)] = true;
+        knownAll[normStr(c)] = true;
+      });
+      (riders || []).forEach(function(r) {
+        if (r.city) { citySet[normStr(r.city)] = true; knownAll[normStr(r.city)] = true; }
+        if (r.sup) { supSet[normStr(r.sup)] = true; knownAll[normStr(r.sup)] = true; }
+      });
+
+      // تقسيم الورقة إلى بلوكات/جداول في حال وجود صف فارغ أو صف عنوان جديد داخل نفس الورقة
+      var blocks = [];
+      var curBlock = null;
+
+      for (var i = 0; i < rawGrid.length; i++) {
+        var r = rawGrid[i];
+        var nonEmptyCells = r.filter(function(c) { return String(c || '').trim() !== ''; });
+
+        if (nonEmptyCells.length === 0) {
+          if (curBlock && curBlock.rows.length > 0) {
+            blocks.push(curBlock);
+            curBlock = null;
+          }
+          continue;
+        }
+
+        // تجاهل صف عنوان جانبي من خلية واحدة فقط في بداية الورقة (إلا إذا كان عنوان جدول ثانٍ مثل "المشرف")
+        if (nonEmptyCells.length === 1 && !curBlock && (blocks.length === 0 || !isHeaderKeywordCell(r[0]))) continue;
+
+        if (!curBlock) {
+          if (blocks.length > 0 && !isHeaderLikeRow(r, knownAll)) {
+            curBlock = { headers: blocks[0].headers.slice(), rows: [r] };
+          } else {
+            var initHdrs = r.slice();
+            var hasRestInit = initHdrs.slice(1).some(function(c) { return String(c || '').trim() !== ''; });
+            if (!hasRestInit && blocks.length > 0 && blocks[0].headers.length > 1) {
+              initHdrs = [r[0]].concat(blocks[0].headers.slice(1));
+            }
+            curBlock = { headers: initHdrs, rows: [] };
+          }
+        } else if (isHeaderLikeRow(r, knownAll) && curBlock.rows.length > 0) {
+          blocks.push(curBlock);
+          var nextHdrs = r.slice();
+          var hasRestNext = nextHdrs.slice(1).some(function(c) { return String(c || '').trim() !== ''; });
+          if (!hasRestNext && blocks[0] && blocks[0].headers.length > 1) {
+            nextHdrs = [r[0]].concat(blocks[0].headers.slice(1));
+          }
+          curBlock = { headers: nextHdrs, rows: [] };
+        } else {
+          curBlock.rows.push(r);
+        }
+      }
+      if (curBlock && (curBlock.rows.length > 0 || curBlock.headers.length > 0)) {
+        blocks.push(curBlock);
+      }
+
+      // تنظيف الأعمدة الفارغة في آخر كل جدول
+      blocks = blocks.map(function(b) {
+        var maxCol = 0;
+        [b.headers].concat(b.rows).forEach(function(row) {
+          for (var c = row.length - 1; c >= 0; c--) {
+            if (String(row[c] || '').trim() !== '') {
+              if (c + 1 > maxCol) maxCol = c + 1;
+              break;
+            }
+          }
+        });
+        return {
+          headers: b.headers.slice(0, maxCol),
+          rows: b.rows.map(function(row) { return row.slice(0, maxCol); })
+                      .filter(function(row) { return String(row[0] || '').trim() !== ''; })
+        };
+      }).filter(function(b) { return b.headers.length > 0 && b.rows.length > 0; });
+
+      if (blocks.length >= 2) {
+        // نصنف كل بلوك هل هو للمشرفين أم للمدن بناءً على عنوان العمود الأول وأسماء الصفوف
+        var cityBlock = null, supBlock = null;
+        blocks.forEach(function(b) {
+          var h0 = normStr(b.headers[0]);
+          var supHits = 0, cityHits = 0;
+          if (h0.indexOf('مشرف') !== -1 || h0.indexOf('sup') !== -1) supHits += 5;
+          if (h0.indexOf('مدين') !== -1 || h0.indexOf('منطق') !== -1 || h0.indexOf('زون') !== -1 || h0.indexOf('city') !== -1 || h0.indexOf('zone') !== -1) cityHits += 5;
+
+          b.rows.forEach(function(row) {
+            var k = normStr(row[0]);
+            if (supSet[k]) supHits++;
+            if (citySet[k]) cityHits++;
+          });
+
+          if (supHits > cityHits && !supBlock) supBlock = b;
+          else if (cityHits >= supHits && !cityBlock) cityBlock = b;
+          else if (!cityBlock) cityBlock = b;
+          else if (!supBlock) supBlock = b;
+        });
+
+        return {
+          city: cityBlock || { headers: [], rows: [] },
+          supervisor: supBlock || { headers: [], rows: [] }
+        };
+      }
+
+      // حالة وجود جدول واحد فقط يجمع المدن والمشرفين معاً تحت بعض بدون صف عنوان فاصل
+      if (blocks.length === 1) {
+        var single = blocks[0];
+        var cRows = [], sRows = [], unknownRows = [];
+        single.rows.forEach(function(row) {
+          var key = normStr(row[0]);
+          // استبعاد صف الإجمالي إن وجد من التصنيف الفردي أو إبقاؤه
+          if (supSet[key]) sRows.push(row);
+          else if (citySet[key]) cRows.push(row);
+          else unknownRows.push(row);
+        });
+
+        if (cRows.length > 0 && sRows.length > 0) {
+          var cHeaders = single.headers.slice();
+          var sHeaders = single.headers.slice();
+          cHeaders[0] = 'المدينة';
+          sHeaders[0] = 'المشرف';
+          return {
+            city: { headers: cHeaders, rows: cRows },
+            supervisor: { headers: sHeaders, rows: sRows }
+          };
+        }
+
+        // إذا كان الجدول كله مدن أو كله مشرفين، نحدد نوعه ونحسب الآخر ديناميكياً أو نعرضه
+        var h0Single = normStr(single.headers[0]);
+        var isSupOnly = (h0Single.indexOf('مشرف') !== -1) || (sRows.length > cRows.length);
+        if (isSupOnly) {
+          return { city: { headers: [], rows: [] }, supervisor: single };
+        } else {
+          return { city: single, supervisor: { headers: [], rows: [] } };
+        }
+      }
+
+      return emptyResult;
+    }
+
+    /* ================= MULTI-SELECT DROPDOWN HELPER ================= */
+    function buildMultiSelectHtml(id, allLabel, options, selectedArr, onChangeFnName) {
+      var hasSel = selectedArr.length > 0;
+      var btnLabel = hasSel
+        ? (allLabel.replace(/^كل\s+/, '') + ': محدد (' + selectedArr.length + ')')
+        : (allLabel + ' (' + options.length + ')');
+
+      var itemsHtml = options.map(function(opt) {
+        var val = opt.value;
+        var countTxt = opt.count !== undefined ? '<span class="ms-item-count">' + opt.count + '</span>' : '';
+        var checked = selectedArr.indexOf(val) !== -1 ? ' checked' : '';
+        return '<label class="ms-item" data-search="' + esc(val.toLowerCase()) + '">' +
+          '<input type="checkbox" value="' + escAttr(val) + '"' + checked +
+          ' onchange="' + onChangeFnName + '(\'' + id + '\', this.value, this.checked)">' +
+          '<span class="ms-item-label">' + esc(val) + '</span>' +
+          countTxt +
+        '</label>';
+      }).join('');
+
+      return '<div class="ms-dropdown" id="ms_' + id + '">' +
+        '<button type="button" class="ms-btn' + (hasSel ? ' has-selection' : '') + '" onclick="toggleMsDropdown(\'ms_' + id + '\')">' +
+          '<span id="ms_lbl_' + id + '">' + esc(btnLabel) + '</span>' +
+          '<span class="ms-arrow">▼</span>' +
+        '</button>' +
+        '<div class="ms-menu">' +
+          '<div class="ms-actions">' +
+            '<button type="button" class="ms-action-link" onclick="msSelectAll(\'' + id + '\', \'' + onChangeFnName + '\', true)">تحديد الكل</button>' +
+            '<button type="button" class="ms-action-link" onclick="msSelectAll(\'' + id + '\', \'' + onChangeFnName + '\', false)">مسح الاختيار</button>' +
+          '</div>' +
+          '<input type="text" class="ms-search" placeholder="بحث سريع..." oninput="filterMsOptions(\'ms_' + id + '\', this.value)">' +
+          '<div class="ms-list">' + (itemsHtml || '<div style="padding:8px;color:var(--muted);font-size:12px;">لا توجد خيارات</div>') + '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function toggleMsDropdown(domId) {
+      var el = document.getElementById(domId);
+      if (!el) return;
+      var wasOpen = el.classList.contains('open');
+      document.querySelectorAll('.ms-dropdown.open').forEach(function(d) { d.classList.remove('open'); });
+      if (!wasOpen) el.classList.add('open');
+    }
+
+    function filterMsOptions(domId, q) {
+      var query = String(q || '').toLowerCase().trim();
+      var items = document.querySelectorAll('#' + domId + ' .ms-item');
+      items.forEach(function(item) {
+        var txt = item.getAttribute('data-search') || '';
+        item.style.display = (!query || txt.indexOf(query) !== -1) ? 'flex' : 'none';
+      });
+    }
+
+    function msSelectAll(id, fnName, selectAll) {
+      // [FIX] مسح الاختيار يمسح كل العناصر (حتى المخفية بالبحث) لتطابق حالة الـ UI مع المصفوفة
+      var inputs = document.querySelectorAll('#ms_' + id + ' .ms-list input[type="checkbox"]');
+      var vals = [];
+      inputs.forEach(function(inp) {
+        inp.checked = selectAll;
+        if (selectAll && inp.closest('.ms-item').style.display !== 'none') {
+          vals.push(inp.value);
+        }
+      });
+      window[fnName](id, null, null, vals);
+    }
+
+    /* ================= 1. OPERATIONS & RIDERS ================= */
+    function renderOpsOrRiders(isOverview) {
+      var riders = opsCache.parsedRiders || [];
+      window._allRiders = riders;
+
+      var cityCounts = countByField(riders, 'city');
+      var supCounts = countByField(riders, 'sup');
+      var dateCounts = countByField(riders, 'lastDate');
+
+      var html = '';
+      if (isOverview) {
+        html += '<div class="ops-grid">' +
+          // البانل الأيمن: خريطة تغطية الشيفتات المختارة (حسب المدينة / حسب المشرف)
+          '<div class="panel" id="heatmapPanel">' +
+            buildHeatmapPanelInner() +
+          '</div>' +
+          // البانل الأيسر: تارجت المناطق
+          '<div class="panel">' +
+            '<div class="panel-header"><div>' +
+              '<h3 class="panel-title">تارجت المناطق (دراجات وموتوسيكلات)</h3>' +
+              '<p class="panel-sub">العدد الفعلي مقابل المستهدف لكل منطقة (للقراءة فقط)</p>' +
+            '</div></div>' +
+            buildTargetsHtml(opsCache.targets) +
+          '</div>' +
+        '</div>';
+      }
+
+      // شريط البحث والفلاتر متعددة الاختيار (مدن + مشرفين + أيام العمل الأخيرة)
+      html += '<div class="filter-bar">' +
+        '<div class="search-box-wrap">' +
+          '<span class="search-ico">🔍</span>' +
+          '<input type="text" id="riderSearch" class="form-control" placeholder="بحث بالاسم أو الكود أو الهاتف..." oninput="filterRiders()">' +
+        '</div>' +
+        buildMultiSelectHtml('city', 'كل المدن', cityCounts, selectedCities, 'onRiderMsChange') +
+        buildMultiSelectHtml('sup', 'كل المشرفين', supCounts, selectedSups, 'onRiderMsChange') +
+        buildMultiSelectHtml('lastDate', 'كل أيام العمل الأخيرة', dateCounts, selectedLastDates, 'onRiderMsChange') +
+      '</div>' +
+      '<div id="activeRiderTags"></div>' +
+      '<div class="riders-grid" id="ridersGrid"></div>';
+
+      document.getElementById('contentArea').innerHTML = html;
+      filterRiders();
+    }
+
+    function countByField(arr, prop) {
+      var map = {};
+      var order = [];
+      arr.forEach(function(item) {
+        var v = String(item[prop] || '').trim();
+        if (!v) return;
+        if (!map[v]) { map[v] = 0; order.push(v); }
+        map[v]++;
+      });
+      return order.map(function(k) { return { value: k, count: map[k] }; });
+    }
+
+    function buildHeatmapPanelInner() {
+      var hmObj = heatmapMode === 'city'
+        ? opsCache.parsedHeatmaps.city
+        : opsCache.parsedHeatmaps.supervisor;
+
+      var activeSelection = heatmapMode === 'city' ? selectedCities : selectedSups;
+      var entityNames = (hmObj.rows || []).map(function(r) { return String(r[0] || '').trim(); }).filter(Boolean);
+
+      // أزرار الشرائح المتعددة أعلى جدول النسب (الكل + كل مدينة أو كل مشرف لوحده مع دعم الاختيار المتعدد)
+      // [FIX] استخدام علامات اقتباس مزدوجة داخل onclick حتى لا تنكسر مع أسماء تحتوي على apostrophe
+      var chipsHtml = '<div class="chip-bar">' +
+        '<button type="button" class="filter-chip' + (activeSelection.length === 0 ? ' active' : '') + '" onclick="clearHeatmapEntityFilter()">' +
+          'الكل (' + entityNames.length + ')' +
+        '</button>' +
+        entityNames.map(function(name) {
+          var isAct = activeSelection.some(function(s) { return normStr(s) === normStr(name); });
+          return '<button type="button" class="filter-chip' + (isAct ? ' active' : '') + '" onclick="toggleHeatmapEntity(&quot;' + escAttr(name) + '&quot;)">' +
+            esc(name) +
+          '</button>';
+        }).join('') +
+      '</div>';
+
+      return '<div class="panel-header">' +
+          '<div>' +
+            '<h3 class="panel-title">خريطة تغطية الشيفتات المختارة</h3>' +
+            '<p class="panel-sub">اضغط على أي مدينة أو مشرف لتصفية النسب وقائمة المناديب أدناه (يدعم الاختيار المتعدد)</p>' +
+          '</div>' +
+          '<div class="seg-toggle">' +
+            '<button type="button" class="seg-btn' + (heatmapMode === 'city' ? ' active' : '') + '" onclick="switchHeatmapMode(\'city\')">حسب المدينة</button>' +
+            '<button type="button" class="seg-btn' + (heatmapMode === 'supervisor' ? ' active' : '') + '" onclick="switchHeatmapMode(\'supervisor\')">حسب المشرف</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="update-strip">' +
+          '<span>🕒 تحديث نسب الان اصين: ' + esc(opsCache.lastUpdated) + '</span>' +
+          '<span>💳 تحديث المحافظ الفعلية: ' + esc(opsCache.walletsUpdated) + '</span>' +
+        '</div>' +
+        (entityNames.length ? chipsHtml : '') +
+        '<div class="table-scroll">' + buildHeatmapTableHtml(hmObj, activeSelection) + '</div>';
+    }
+
+    function buildHeatmapTableHtml(hm, activeSelection) {
+      if (!hm || !hm.headers.length || !hm.rows.length) {
+        var missingType = heatmapMode === 'city' ? 'المدن' : 'المشرفين';
+        return '<div style="color:var(--muted);padding:18px;text-align:center;">لا توجد بيانات جدول لـ (' + missingType + ') في ورقة نسب الإن أصين</div>';
+      }
+
+      var firstHeader = hm.headers[0] || (heatmapMode === 'city' ? 'المدينة' : 'المشرف');
+      var out = '<table class="hm-table"><thead><tr><th>' + esc(firstHeader) + '</th>';
+      hm.headers.slice(1).forEach(function(h) { out += '<th>' + esc(h) + '</th>'; });
+      out += '</tr></thead><tbody>';
+
+      var rowsToShow = hm.rows;
+      if (activeSelection && activeSelection.length > 0) {
+        rowsToShow = hm.rows.filter(function(r) {
+          var rowName = normStr(r[0]);
+          return activeSelection.some(function(s) { return normStr(s) === rowName; });
+        });
+      }
+
+      rowsToShow.forEach(function(row) {
+        var entityName = String(row[0] || '').trim();
+        var isSelected = activeSelection.some(function(s) { return normStr(s) === normStr(entityName); });
+        // [FIX] علامات اقتباس مزدوجة داخل onclick
+        out += '<tr class="hm-row' + (isSelected ? ' selected-row' : '') + '" onclick="toggleHeatmapEntity(&quot;' + escAttr(entityName) + '&quot;)">';
+        row.forEach(function(cell, idx) {
+          var s = String(cell || '').trim();
+          if (idx === 0) {
+            out += '<td><strong>' + esc(s) + '</strong></td>';
+          } else if (s.indexOf('%') !== -1 || s.indexOf('٪') !== -1 || (!isNaN(parseFloat(s)) && s !== '')) {
+            var num = parseFloat(s.replace(/[%٪]/g, ''));
+            var disp = (s.indexOf('%') !== -1 || s.indexOf('٪') !== -1) ? s : (s + '%');
+            var cls = num >= 75 ? 'heat-high' : (num >= 40 ? 'heat-mid' : 'heat-low');
+            out += '<td><span class="heat-cell ' + cls + '">' + esc(disp) + '</span></td>';
+          } else {
+            out += '<td>' + esc(s || '—') + '</td>';
+          }
+        });
+        out += '</tr>';
+      });
+      return out + '</tbody></table>';
+    }
+
+    function switchHeatmapMode(mode) {
+      heatmapMode = mode;
+      var panel = document.getElementById('heatmapPanel');
+      if (panel) panel.innerHTML = buildHeatmapPanelInner();
+    }
+
+    function clearHeatmapEntityFilter() {
+      if (heatmapMode === 'city') {
+        selectedCities = [];
+        syncDropdownCheckboxes('city', selectedCities, 'كل المدن');
+      } else {
+        selectedSups = [];
+        syncDropdownCheckboxes('sup', selectedSups, 'كل المشرفين');
+      }
+      var panel = document.getElementById('heatmapPanel');
+      if (panel) panel.innerHTML = buildHeatmapPanelInner();
+      filterRiders();
+    }
+
+    function toggleHeatmapEntity(entityName) {
+      // مطابقة الاسم مع القيمة الفعلية في بيانات المناديب إن وجدت لضمان عمل الفلتر بدقة
+      var riders = window._allRiders || [];
+      var targetArr = heatmapMode === 'city' ? selectedCities : selectedSups;
+      var prop = heatmapMode === 'city' ? 'city' : 'sup';
+
+      var matchedVal = entityName;
+      for (var i = 0; i < riders.length; i++) {
+        if (normStr(riders[i][prop]) === normStr(entityName)) {
+          matchedVal = riders[i][prop];
+          break;
+        }
+      }
+
+      var existingIdx = -1;
+      for (var j = 0; j < targetArr.length; j++) {
+        if (normStr(targetArr[j]) === normStr(matchedVal)) {
+          existingIdx = j;
+          break;
+        }
+      }
+
+      if (existingIdx !== -1) targetArr.splice(existingIdx, 1);
+      else targetArr.push(matchedVal);
+
+      if (heatmapMode === 'city') {
+        syncDropdownCheckboxes('city', selectedCities, 'كل المدن');
+      } else {
+        syncDropdownCheckboxes('sup', selectedSups, 'كل المشرفين');
+      }
+
+      var panel = document.getElementById('heatmapPanel');
+      if (panel) panel.innerHTML = buildHeatmapPanelInner();
+      filterRiders();
+    }
+
+    function syncDropdownCheckboxes(id, selectedArr, allLabel) {
+      var container = document.getElementById('ms_' + id);
+      if (!container) return;
+      var inputs = container.querySelectorAll('.ms-list input[type="checkbox"]');
+      inputs.forEach(function(inp) {
+        inp.checked = selectedArr.indexOf(inp.value) !== -1;
+      });
+      var btn = container.querySelector('.ms-btn');
+      var lbl = document.getElementById('ms_lbl_' + id);
+      if (selectedArr.length > 0) {
+        btn.classList.add('has-selection');
+        lbl.textContent = allLabel.replace(/^كل\s+/, '') + ': محدد (' + selectedArr.length + ')';
+      } else {
+        btn.classList.remove('has-selection');
+        lbl.textContent = allLabel + ' (' + inputs.length + ')';
+      }
+    }
+
+    function onRiderMsChange(id, val, isChecked, bulkArray) {
+      var arr = id === 'city' ? selectedCities : (id === 'sup' ? selectedSups : selectedLastDates);
+      var allLabel = id === 'city' ? 'كل المدن' : (id === 'sup' ? 'كل المشرفين' : 'كل أيام العمل الأخيرة');
+
+      if (Array.isArray(bulkArray)) {
+        arr.length = 0;
+        bulkArray.forEach(function(v) { arr.push(v); });
+      } else {
+        var idx = arr.indexOf(val);
+        if (isChecked && idx === -1) arr.push(val);
+        if (!isChecked && idx !== -1) arr.splice(idx, 1);
+      }
+
+      syncDropdownCheckboxes(id, arr, allLabel);
+
+      // تحديث جدول النسب بالأعلى إذا تغير فلتر المدينة أو المشرف
+      var hmPanel = document.getElementById('heatmapPanel');
+      if (hmPanel && (id === 'city' || id === 'sup')) {
+        hmPanel.innerHTML = buildHeatmapPanelInner();
+      }
+      filterRiders();
+    }
+
+    function removeSingleRiderFilter(type, val) {
+      onRiderMsChange(type, val, false);
+    }
+
+    function clearAllRiderFilters() {
+      selectedCities = [];
+      selectedSups = [];
+      selectedLastDates = [];
+      var sInput = document.getElementById('riderSearch');
+      if (sInput) sInput.value = '';
+      syncDropdownCheckboxes('city', selectedCities, 'كل المدن');
+      syncDropdownCheckboxes('sup', selectedSups, 'كل المشرفين');
+      syncDropdownCheckboxes('lastDate', selectedLastDates, 'كل أيام العمل الأخيرة');
+      var hmPanel = document.getElementById('heatmapPanel');
+      if (hmPanel) hmPanel.innerHTML = buildHeatmapPanelInner();
+      filterRiders();
+    }
+
+    function buildTargetsHtml(tg) {
+      if (!tg || !tg.rows.length) return '<div style="color:var(--muted)">لا توجد بيانات تارجت</div>';
+      var out = '';
+      tg.rows.forEach(function(r) {
+        var area = r[0] || '';
+        if (!area) return;
+        var nums = r.slice(1).map(function(v) { return parseFloat(String(v).replace(/[^\d.]/g, '')) || 0; });
+        var actual = nums[0] || 0;
+        var target = nums[1] || 1;
+        var pct = Math.min(100, Math.round((actual / target) * 100));
+
+        // قراءة أي تفاصيل إضافية في الصف مثل الموتوسيكلات والـ BC
+        var rightMeta = r[3] ? String(r[3]) : '';
+        var leftMeta = r.slice(4).filter(Boolean).join(' • ');
+        if (!rightMeta && !leftMeta && tg.headers.length > 3) {
+          rightMeta = pct + '%';
+        }
+
+        out += '<div class="target-card">' +
+          '<div class="target-top">' +
+            '<span class="target-ratio">' + target + ' / ' + actual + '</span>' +
+            '<span class="target-area">' + esc(area) + '</span>' +
+          '</div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="target-meta">' +
+            '<span>' + esc(rightMeta || (pct + '%')) + '</span>' +
+            '<span>' + esc(leftMeta) + '</span>' +
+          '</div>' +
+        '</div>';
+      });
+      return out;
+    }
+
+    function findCol(headers, keywords) {
+      for (var i = 0; i < headers.length; i++) {
+        var h = String(headers[i] || '').toLowerCase();
+        for (var k = 0; k < keywords.length; k++) {
+          if (h.indexOf(keywords[k]) !== -1) return i;
+        }
+      }
+      return -1;
+    }
+
+    function parseRiders(force) {
+      if (!force || !force.headers) return [];
+      var h = force.headers;
+      var iId = findCol(h, ['id', 'كود']);
+      var iName = findCol(h, ['name', 'الاسم', 'اسم']);
+      var iCity = findCol(h, ['zone', 'city', 'المدينة', 'الزون', 'المنطقة']);
+      var iSup = findCol(h, ['supervisor', 'المشرف', 'مشرف']);
+      var iPhone = findCol(h, ['phone', 'موبايل', 'هاتف', 'تليفون', 'رقم']);
+      var iOrders = findCol(h, ['order', 'طلبات', 'الطلبات']);
+      var iAcc = findCol(h, ['accept', 'قبول', 'القبول']);
+      var iWal = findCol(h, ['wallet', 'محفظة', 'المحفظة']);
+      var iDays = findCol(h, ['days', 'ايام', 'أيام']);
+      var iLast = findCol(h, ['last', 'اخر يوم', 'آخر يوم']);
+
+      return force.rows.map(function(r) {
+        return {
+          id: iId >= 0 ? String(r[iId] || '').trim() : String(r[0] || '').trim(),
+          name: iName >= 0 ? String(r[iName] || '').trim() : String(r[1] || '').trim(),
+          city: iCity >= 0 ? String(r[iCity] || '').trim() : '',
+          sup: iSup >= 0 ? String(r[iSup] || '').trim() : '',
+          phone: iPhone >= 0 ? String(r[iPhone] || '').trim() : '',
+          orders: iOrders >= 0 ? r[iOrders] : '-',
+          acc: iAcc >= 0 ? r[iAcc] : '-',
+          wallet: iWal >= 0 ? r[iWal] : '-',
+          days: iDays >= 0 ? r[iDays] : '',
+          lastDate: iLast >= 0 ? String(r[iLast] || '').trim() : ''
+        };
+      });
+    }
+
+    function filterRiders() {
+      var searchEl = document.getElementById('riderSearch');
+      var q = searchEl ? (searchEl.value || '').toLowerCase().trim() : '';
+
+      var list = (window._allRiders || []).filter(function(r) {
+        if (selectedCities.length > 0) {
+          var matchCity = selectedCities.some(function(c) { return normStr(c) === normStr(r.city); });
+          if (!matchCity) return false;
+        }
+        if (selectedSups.length > 0) {
+          var matchSup = selectedSups.some(function(s) { return normStr(s) === normStr(r.sup); });
+          if (!matchSup) return false;
+        }
+        if (selectedLastDates.length > 0 && selectedLastDates.indexOf(r.lastDate) === -1) {
+          return false;
+        }
+        if (q && (r.name + ' ' + r.id + ' ' + r.phone).toLowerCase().indexOf(q) === -1) {
+          return false;
+        }
+        return true;
+      });
+
+      // عرض التاجات النشطة للفلاتر المختارة
+      var tagsWrap = document.getElementById('activeRiderTags');
+      if (tagsWrap) {
+        var tags = [];
+        // [FIX] علامات اقتباس مزدوجة داخل onclick لضمان عدم الانكسار مع الأسماء الخاصة
+        selectedCities.forEach(function(c) {
+          tags.push('<span class="active-tag">📍 ' + esc(c) + ' <button onclick="removeSingleRiderFilter(&quot;city&quot;, &quot;' + escAttr(c) + '&quot;)">×</button></span>');
+        });
+        selectedSups.forEach(function(s) {
+          tags.push('<span class="active-tag">👤 ' + esc(s) + ' <button onclick="removeSingleRiderFilter(&quot;sup&quot;, &quot;' + escAttr(s) + '&quot;)">×</button></span>');
+        });
+        selectedLastDates.forEach(function(d) {
+          tags.push('<span class="active-tag">📅 ' + esc(d) + ' <button onclick="removeSingleRiderFilter(&quot;lastDate&quot;, &quot;' + escAttr(d) + '&quot;)">×</button></span>');
+        });
+        if (tags.length > 0) {
+          tags.push('<button class="btn-pill" style="padding:4px 10px;font-size:11.5px;" onclick="clearAllRiderFilters()">مسح كل الفلاتر (' + list.length + ' نتيجة)</button>');
+          tagsWrap.innerHTML = '<div class="active-filters-row">' + tags.join('') + '</div>';
+        } else {
+          tagsWrap.innerHTML = '';
+        }
+      }
+
+      var grid = document.getElementById('ridersGrid');
+      if (!grid) return;
+      if (!list.length) {
+        grid.innerHTML = '<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--muted);">لا توجد نتائج مطابقة للفلاتر المختارة</div>';
+        return;
+      }
+
+      grid.innerHTML = list.slice(0, 160).map(function(r) {
+        var waNum = r.phone.replace(/[^\d]/g, '');
+        if (waNum.indexOf('01') === 0) waNum = '2' + waNum;
+        var daysNum = parseInt(r.days, 10);
+        var badge = (!daysNum || daysNum === 0)
+          ? '<span class="badge badge-red">لم يعمل</span>'
+          : '<span class="badge badge-green">' + esc(r.days) + ' يوم عمل</span>';
+
+        return '<div class="rider-card">' +
+          '<div>' +
+            '<div class="rider-name">' + esc(r.name) + '</div>' +
+            '<div class="rider-meta">' +
+              '<div class="rider-meta-line">' +
+                '<span>#' + esc(r.id) + '</span>' +
+                (r.city ? '<span>📍 ' + esc(r.city) + '</span>' : '') +
+              '</div>' +
+              (r.sup ? '<div>👤 ' + esc(r.sup) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          (r.phone ? '<div class="phone-box">' +
+            '<span class="phone-num">' + esc(r.phone) + '</span>' +
+            '<div class="phone-actions">' +
+              '<a class="btn-wa" href="https://wa.me/' + waNum + '" target="_blank">واتس</a>' +
+              '<button class="btn-copy" onclick="copyText(&quot;' + escAttr(r.phone) + '&quot;, this)">نسخ رقم الهاتف</button>' +
+            '</div></div>' : '') +
+          '<div class="rider-stats">' +
+            '<div><div class="stat-lbl">الطلبات</div><div class="stat-val">' + esc(r.orders) + '</div></div>' +
+            '<div><div class="stat-lbl">القبول</div><div class="stat-val">' + esc(r.acc) + '</div></div>' +
+            '<div><div class="stat-lbl">المحفظة</div><div class="stat-val">' + esc(r.wallet) + '</div></div>' +
+          '</div>' +
+          '<div class="rider-footer">' + badge + '<span style="color:var(--muted)">' + esc(r.lastDate) + '</span></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function copyText(txt, btn) {
+      navigator.clipboard.writeText(txt);
+      var old = btn.textContent;
+      btn.textContent = 'تم ✓';
+      setTimeout(function() { btn.textContent = old; }, 1200);
+    }
+
+    /* ================= 2. COMPLIANCE REPORT (كروت المناديب + تفاصيل كل مخالفة + فلاتر المخالفات والمدن) ================= */
+    function parseComplianceRecords() {
+      if (!complianceCache || !complianceCache.headers.length) return [];
+      var h = complianceCache.headers;
+      var riders = opsCache ? (opsCache.parsedRiders || []) : [];
+
+      // خريطة سريعة لربط المندوب بمدينته ومشرفه من ورقة القوة إذا لم تكن المدينة موجودة في شيت المخالفات
+      var riderById = {};
+      var riderByName = {};
+      riders.forEach(function(r) {
+        if (r.id) riderById[normStr(r.id)] = r;
+        if (r.name) riderByName[normStr(r.name)] = r;
+      });
+
+      var iId = findCol(h, ['rider id', 'rider_id', 'id', 'كود', 'رقم المندوب']);
+      var iName = findCol(h, ['rider name', 'name', 'اسم المندوب', 'الاسم', 'مندوب', 'اسم']);
+      var iCity = findCol(h, ['city', 'zone', 'area', 'المدينة', 'المدينه', 'المنطقة', 'الزون', 'فرع']);
+      var iType = findCol(h, ['violation', 'type', 'reason', 'error', 'category', 'issue', 'نوع المخالفة', 'المخالفة', 'مخالفة', 'الخطأ', 'نوع الخطأ', 'السبب', 'البند']);
+      var iDate = findCol(h, ['date', 'time', 'created', 'التاريخ', 'تاريخ', 'وقت', 'يوم']);
+      var iSup = findCol(h, ['supervisor', 'المشرف', 'مشرف']);
+
+      // التحقق مما إذا كان الشيت بنظام (صف لكل مخالفة) أو بنظام (أعمدة رقمية لأنواع المخالفات لكل مندوب)
+      var numericViolationCols = [];
+      if (iType < 0) {
+        h.forEach(function(colName, idx) {
+          if (idx === iId || idx === iName || idx === iCity || idx === iDate || idx === iSup) return;
+          var cNorm = normStr(colName);
+          if (!cNorm || cNorm.indexOf('total') !== -1 || cNorm.indexOf('اجمالي') !== -1 || cNorm.indexOf('مجموع') !== -1 || cNorm.indexOf('phone') !== -1 || cNorm.indexOf('هاتف') !== -1) return;
+          // نختبر هل العمود يحتوي على أرقام مخالفات في الصفوف
+          var hasNums = complianceCache.rows.some(function(r) {
+            var n = parseFloat(r[idx]);
+            return !isNaN(n) && n > 0;
+          });
+          if (hasNums) numericViolationCols.push({ idx: idx, label: colName });
+        });
+      }
+
+      var flatViolations = [];
+
+      complianceCache.rows.forEach(function(r) {
+        var rId = iId >= 0 ? String(r[iId] || '').trim() : '';
+        var rName = iName >= 0 ? String(r[iName] || '').trim() : '';
+        if (!rName && !rId) {
+          rName = String(r[0] || '').trim();
+        }
+
+        var linked = (rId && riderById[normStr(rId)]) || (rName && riderByName[normStr(rName)]) || null;
+        if (!rName && linked) rName = linked.name;
+        if (!rId && linked) rId = linked.id;
+
+        var rCity = iCity >= 0 ? String(r[iCity] || '').trim() : '';
+        if (!rCity && linked) rCity = linked.city;
+        if (!rCity) rCity = 'غير محدد';
+
+        var rSup = iSup >= 0 ? String(r[iSup] || '').trim() : (linked ? linked.sup : '');
+        var rDate = iDate >= 0 ? String(r[iDate] || '').trim() : '';
+
+        if (iType < 0 && numericViolationCols.length >= 2) {
+          // لو الشيت مصمم كأعمدة لكل نوع مخالفة وبداخلها عدد الأخطاء، نفرد كل خطأ ككارت مخالفة مستقل
+          numericViolationCols.forEach(function(vc) {
+            var cnt = parseInt(r[vc.idx], 10) || 0;
+            for (var k = 0; k < cnt; k++) {
+              flatViolations.push({
+                riderKey: (rId || rName).toLowerCase(),
+                id: rId,
+                name: rName || ('مندوب #' + rId),
+                city: rCity,
+                sup: rSup,
+                type: String(vc.label).trim(),
+                date: rDate,
+                fields: [
+                  { key: 'نوع المخالفة', val: String(vc.label).trim() },
+                  { key: 'المدينة', val: rCity }
+                ].concat(rDate ? [{ key: 'التاريخ', val: rDate }] : [])
+              });
+            }
+          });
+        } else {
+          // الوضع القياسي: كل صف يمثل مخالفة بتفاصيلها الكاملة
+          var vType = iType >= 0 ? String(r[iType] || '').trim() : '';
+          if (!vType) {
+            // محاولة استنتاج أول عمود نصي غير الاسم والكود والمدينة والتاريخ
+            for (var c = 0; c < h.length; c++) {
+              if (c !== iId && c !== iName && c !== iCity && c !== iDate && c !== iSup && String(r[c] || '').trim()) {
+                vType = String(r[c]).trim();
+                break;
+              }
+            }
+          }
+          if (!vType) vType = 'مخالفة مسجلة';
+
+          var allFields = [];
+          h.forEach(function(colTitle, idx) {
+            var val = String(r[idx] || '').trim();
+            if (colTitle && val && idx !== iName && idx !== iId) {
+              allFields.push({ key: colTitle, val: val });
+            }
+          });
+          if (iCity < 0 && rCity) {
+            allFields.unshift({ key: 'المدينة', val: rCity });
+          }
+
+          flatViolations.push({
+            riderKey: (rId ? ('id_' + normStr(rId)) : ('nm_' + normStr(rName))),
+            id: rId,
+            name: rName || ('مندوب #' + rId),
+            city: rCity,
+            sup: rSup,
+            type: vType,
+            date: rDate,
+            fields: allFields
+          });
+        }
+      });
+
+      return flatViolations;
+    }
+
+    function renderComplianceView() {
+      var allViolations = parseComplianceRecords();
+      window._allCompViolations = allViolations;
+
+      if (!complianceCache || !complianceCache.headers.length) {
+        document.getElementById('contentArea').innerHTML =
+          '<div class="panel" style="text-align:center;padding:40px;">' +
+            '<h3 class="panel-title">لم يتم العثور على بيانات في ورقة ComplianceReport</h3>' +
+            '<p class="panel-sub">تأكد من وجود ورقة باسم ComplianceReport داخل ملف Google Sheet وتحتوي على سجلات المخالفات.</p>' +
+          '</div>';
+        return;
+      }
+
+      var typeOptions = countByField(allViolations, 'type');
+      var cityOptions = countByField(allViolations, 'city');
+
+      var html =
+        '<div id="compSummaryArea"></div>' +
+        '<div class="filter-bar">' +
+          '<div class="search-box-wrap">' +
+            '<span class="search-ico">🔍</span>' +
+            '<input type="text" id="compSearch" class="form-control" placeholder="بحث باسم المندوب أو الكود..." oninput="updateComplianceCards()">' +
+          '</div>' +
+          buildMultiSelectHtml('compType', 'كل أنواع المخالفات', typeOptions, selectedCompTypes, 'onCompMsChange') +
+          buildMultiSelectHtml('compCity', 'كل المدن', cityOptions, selectedCompCities, 'onCompMsChange') +
+        '</div>' +
+        '<div id="activeCompTags"></div>' +
+        '<div class="riders-grid" id="compRidersGrid"></div>';
+
+      document.getElementById('contentArea').innerHTML = html;
+      updateComplianceCards();
+    }
+
+    function onCompMsChange(id, val, isChecked, bulkArray) {
+      var arr = id === 'compType' ? selectedCompTypes : selectedCompCities;
+      var allLabel = id === 'compType' ? 'كل أنواع المخالفات' : 'كل المدن';
+
+      if (Array.isArray(bulkArray)) {
+        arr.length = 0;
+        bulkArray.forEach(function(v) { arr.push(v); });
+      } else {
+        var idx = arr.indexOf(val);
+        if (isChecked && idx === -1) arr.push(val);
+        if (!isChecked && idx !== -1) arr.splice(idx, 1);
+      }
+
+      syncDropdownCheckboxes(id, arr, allLabel);
+      updateComplianceCards();
+    }
+
+    function clearAllCompFilters() {
+      selectedCompTypes = [];
+      selectedCompCities = [];
+      var inp = document.getElementById('compSearch');
+      if (inp) inp.value = '';
+      syncDropdownCheckboxes('compType', selectedCompTypes, 'كل أنواع المخالفات');
+      syncDropdownCheckboxes('compCity', selectedCompCities, 'كل المدن');
+      updateComplianceCards();
+    }
+
+    function updateComplianceCards() {
+      var searchEl = document.getElementById('compSearch');
+      var q = (searchEl ? searchEl.value : '').toLowerCase().trim();
+      var allV = window._allCompViolations || [];
+
+      // فلترة المخالفات حسب النوع والمدينة والبحث
+      var filteredV = allV.filter(function(v) {
+        if (selectedCompTypes.length > 0 && selectedCompTypes.indexOf(v.type) === -1) return false;
+        if (selectedCompCities.length > 0 && selectedCompCities.indexOf(v.city) === -1) return false;
+        if (q && (v.name + ' ' + v.id + ' ' + v.type).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      // تجميع المخالفات في كارت واحد لكل مندوب مع حساب مجموع أخطائه
+      var map = {};
+      var groups = [];
+      filteredV.forEach(function(v) {
+        if (!map[v.riderKey]) {
+          map[v.riderKey] = {
+            riderKey: v.riderKey,
+            id: v.id,
+            name: v.name,
+            city: v.city,
+            sup: v.sup,
+            violations: [],
+            typeCounts: {}
+          };
+          groups.push(map[v.riderKey]);
+        }
+        var g = map[v.riderKey];
+        g.violations.push(v);
+        g.typeCounts[v.type] = (g.typeCounts[v.type] || 0) + 1;
+      });
+
+      // ترتيب المناديب تنازلياً حسب مجموع الأخطاء
+      groups.sort(function(a, b) { return b.violations.length - a.violations.length; });
+      groupedCompRiders = groups;
+
+      // ملخص الأرقام العلوي
+      var uniqueTypesCount = uniqueVals(filteredV.map(function(v) { return v.type; })).length;
+      document.getElementById('compSummaryArea').innerHTML =
+        '<div class="comp-summary-bar">' +
+          '<div class="comp-stat-card"><div class="lbl">إجمالي المخالفات المعروضة</div><div class="val" style="color:var(--danger-text)">' + filteredV.length + '</div></div>' +
+          '<div class="comp-stat-card"><div class="lbl">عدد المناديب المخالفين</div><div class="val">' + groups.length + '</div></div>' +
+          '<div class="comp-stat-card"><div class="lbl">أنواع المخالفات النشطة</div><div class="val" style="color:var(--accent)">' + uniqueTypesCount + '</div></div>' +
+        '</div>';
+
+      // عرض التاجات النشطة
+      var cTags = [];
+      // [FIX] علامات اقتباس مزدوجة داخل onclick
+      selectedCompTypes.forEach(function(t) {
+        cTags.push('<span class="active-tag">⚠️ ' + esc(t) + ' <button onclick="onCompMsChange(&quot;compType&quot;, &quot;' + escAttr(t) + '&quot;, false)">×</button></span>');
+      });
+      selectedCompCities.forEach(function(c) {
+        cTags.push('<span class="active-tag">📍 ' + esc(c) + ' <button onclick="onCompMsChange(&quot;compCity&quot;, &quot;' + escAttr(c) + '&quot;, false)">×</button></span>');
+      });
+      var tagsArea = document.getElementById('activeCompTags');
+      if (cTags.length > 0) {
+        cTags.push('<button class="btn-pill" style="padding:4px 10px;font-size:11.5px;" onclick="clearAllCompFilters()">مسح الفلاتر</button>');
+        tagsArea.innerHTML = '<div class="active-filters-row">' + cTags.join('') + '</div>';
+      } else {
+        tagsArea.innerHTML = '';
+      }
+
+      // رسم كروت المناديب
+      var grid = document.getElementById('compRidersGrid');
+      if (!groups.length) {
+        grid.innerHTML = '<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--muted);">لا توجد مخالفات مطابقة للبحث أو الفلتر الحالي</div>';
+        return;
+      }
+
+      grid.innerHTML = groups.map(function(g, idx) {
+        var pills = Object.keys(g.typeCounts).slice(0, 4).map(function(tName) {
+          return '<span class="comp-type-pill">' + esc(tName) + ' (' + g.typeCounts[tName] + ')</span>';
+        }).join('');
+        var extraTypes = Object.keys(g.typeCounts).length - 4;
+        if (extraTypes > 0) {
+          pills += '<span class="comp-type-pill">+' + extraTypes + ' أخرى</span>';
+        }
+
+        return '<div class="comp-rider-card" onclick="openCompRiderModal(' + idx + ')">' +
+          '<div class="comp-card-top">' +
+            '<div>' +
+              '<div class="rider-name">' + esc(g.name) + '</div>' +
+              '<div class="rider-meta">' +
+                '<div class="rider-meta-line">' +
+                  (g.id ? '<span>#' + esc(g.id) + '</span>' : '') +
+                  (g.city ? '<span>📍 ' + esc(g.city) + '</span>' : '') +
+                '</div>' +
+                (g.sup ? '<div>👤 ' + esc(g.sup) + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+            '<span class="comp-total-badge">' + g.violations.length + ' مخالفة</span>' +
+          '</div>' +
+          '<div class="comp-type-pills">' + pills + '</div>' +
+          '<div class="comp-click-hint">' +
+            '<span>اضغط لعرض كل مخالفة بالتفصيل</span>' +
+            '<span>←</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function openCompRiderModal(groupIdx) {
+      var g = groupedCompRiders[groupIdx];
+      if (!g) return;
+
+      document.getElementById('compModalTitle').textContent = g.name + (g.id ? ' (#' + g.id + ')' : '');
+      document.getElementById('compModalSub').textContent =
+        '📍 المدينة: ' + (g.city || '—') +
+        (g.sup ? ' • 👤 المشرف: ' + g.sup : '') +
+        ' • إجمالي الأخطاء: ' + g.violations.length + ' مخالفة';
+
+      var cardsHtml = g.violations.map(function(v, i) {
+        var fieldsHtml = v.fields.map(function(f) {
+          return '<div class="v-field-row">' +
+            '<span class="v-key">' + esc(f.key) + '</span>' +
+            '<span class="v-val">' + esc(f.val) + '</span>' +
+          '</div>';
+        }).join('');
+
+        return '<div class="violation-card">' +
+          '<div class="violation-head">' +
+            '<span class="violation-title">⚠️ ' + esc(v.type) + '</span>' +
+            '<span class="violation-num">مخالفة #' + (i + 1) + '</span>' +
+          '</div>' +
+          '<div class="violation-fields">' + fieldsHtml + '</div>' +
+        '</div>';
+      }).join('');
+
+      document.getElementById('compModalBody').innerHTML = cardsHtml;
+      document.getElementById('compModal').classList.add('show');
+    }
+
+    function closeCompModal() {
+      document.getElementById('compModal').classList.remove('show');
+    }
+
+    /* ================= 3. NO SHIFTS (KANBAN) ================= */
+    function renderNoShifts(selectedCity) {
+      var cities = ['الكل', 'طنطا', 'الإسكندرية', 'المنصورة', 'المحلة'];
+      var html = '<div class="filter-bar">' +
+        '<div class="search-box-wrap">' +
+          '<span class="search-ico">🔍</span>' +
+          '<input type="text" id="nsSearch" class="form-control" placeholder="بحث باسم المندوب..." oninput="updateNoShiftsGrid(&quot;' + escAttr(selectedCity) + '&quot;)">' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        cities.map(function(c) {
+          return '<button class="sub-tab-btn' + (selectedCity === c ? ' active' : '') + '" onclick="renderNoShifts(&quot;' + escAttr(c) + '&quot;)">' + c + '</button>';
+        }).join('') +
+        '</div></div><div id="nsContainer"></div>';
+
+      document.getElementById('contentArea').innerHTML = html;
+      updateNoShiftsGrid(selectedCity);
+    }
+
+    function updateNoShiftsGrid(selectedCity) {
+      // [FIX] حماية من غياب عنصر البحث (عند أول تحميل) بدل خطأ JS
+      var searchEl = document.getElementById('nsSearch');
+      var q = searchEl ? (searchEl.value || '').toLowerCase().trim() : '';
+      var keys = selectedCity === 'الكل' ? Object.keys(noShiftsCache) : [selectedCity];
+      var out = '';
+
+      keys.forEach(function(city) {
+        var sheetData = noShiftsCache[city];
+        if (!sheetData || !sheetData.headers.length) return;
+        var colsHtml = '';
+        var totalInCity = 0;
+
+        sheetData.headers.forEach(function(dateHeader, colIdx) {
+          if (!String(dateHeader || '').trim()) return;
+          var names = [];
+          sheetData.rows.forEach(function(r) {
+            var name = String(r[colIdx] || '').trim();
+            if (name && (!q || name.toLowerCase().indexOf(q) !== -1)) names.push(name);
+          });
+          totalInCity += names.length;
+          colsHtml += '<div class="kanban-col">' +
+            '<div class="kanban-head"><span>' + esc(dateHeader) + '</span><span class="badge badge-warn">' + names.length + '</span></div>' +
+            (names.map(function(n) { return '<div class="kanban-item">' + esc(n) + '</div>'; }).join('') || '<div style="color:var(--muted);font-size:12px;">لا يوجد</div>') +
+          '</div>';
+        });
+
+        out += '<div class="panel" style="margin-bottom:18px;">' +
+          '<div class="panel-header"><h3 class="panel-title">📍 بدون شيفتات — ' + city + '</h3>' +
+          '<span class="badge badge-warn">' + totalInCity + ' سجل</span></div>' +
+          '<div class="kanban-grid">' + colsHtml + '</div></div>';
+      });
+
+      document.getElementById('nsContainer').innerHTML = out || '<div class="panel">لا توجد بيانات</div>';
+    }
+
+    /* ================= 4. TABLES & GROUPS ================= */
+    function renderTableView(tab) {
+      var subHtml = '';
+      if (tab.type === 'group') {
+        subHtml = '<div class="sub-tabs">' + tab.subs.map(function(s, i) {
+          return '<button class="sub-tab-btn' + (activeSubIndex === i ? ' active' : '') + '" onclick="selectTab(&quot;' + tab.key + '&quot;,' + i + ')">' +
+            (isAr ? s.ar : s.en) + '<span class="badge-count" data-sheet="' + esc(s.sheet) + '">..</span></button>';
+        }).join('') + '</div>';
+      }
+
+      var extraFilter = '';
+      if (tab.key === 'perf') {
+        extraFilter = '<div style="display:flex;gap:6px;">' +
+          '<button class="sub-tab-btn active" onclick="filterPerf(&quot;all&quot;,this)">الكل</button>' +
+          '<button class="sub-tab-btn" onclick="filterPerf(&quot;active&quot;,this)">النشطين</button>' +
+          '<button class="sub-tab-btn" onclick="filterPerf(&quot;inactive&quot;,this)">غير النشطين (0 أيام)</button>' +
+        '</div>';
+      }
+
+      var html = '<div class="panel">' +
+        '<div class="panel-header"><div><h2 class="panel-title">' + (isAr ? tab.ar : tab.en) + ' (' + currentRows.length + ' سجل)</h2></div>' +
+        '<button class="btn-pill" onclick="exportCSV()">⬇ تصدير CSV</button></div>' +
+        subHtml +
+        '<div class="filter-bar" style="box-shadow:none;background:var(--card-inner);">' +
+          '<div class="search-box-wrap">' +
+            '<span class="search-ico">🔍</span>' +
+            '<input type="text" id="searchInput" class="form-control" style="background:var(--surface);" placeholder="بحث في الجدول..." oninput="onTableSearch()">' +
+          '</div>' +
+          extraFilter +
+        '</div>' +
+        '<div class="table-scroll"><table id="dataTable"><thead></thead><tbody></tbody></table></div>' +
+        '<div class="pagination"><span id="pageInfo"></span>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button class="btn-pill" onclick="changePage(-1)" id="prevBtn">السابق</button>' +
+            '<button class="btn-pill" onclick="changePage(1)" id="nextBtn">التالي</button>' +
+          '</div></div></div>';
+
+      document.getElementById('contentArea').innerHTML = html;
+      drawTableRows();
+    }
+
+    function loadSubCounts(tab) {
+      var names = tab.subs.map(function(s) { return s.sheet; });
+      google.script.run.withSuccessHandler(function(counts) {
+        document.querySelectorAll('[data-sheet]').forEach(function(el) {
+          var sh = el.getAttribute('data-sheet');
+          if (counts[sh] !== undefined) el.textContent = counts[sh];
+        });
+      }).getGroupCounts(names);
+    }
+
+    function filterPerf(mode, btn) {
+      btn.parentNode.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var daysIdx = findCol(currentHeaders, ['working days', 'ايام', 'أيام']);
+      if (mode === 'all' || daysIdx < 0) {
+        filteredRows = currentRows;
+      } else {
+        filteredRows = currentRows.filter(function(r) {
+          var v = parseFloat(r[daysIdx]) || 0;
+          return mode === 'active' ? v > 0 : v === 0;
+        });
+      }
+      currentPage = 1;
+      drawTableRows();
+    }
+
+    function onTableSearch() {
+      var q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      filteredRows = !q ? currentRows : currentRows.filter(function(row) {
+        return row.some(function(cell) { return String(cell).toLowerCase().indexOf(q) !== -1; });
+      });
+      currentPage = 1;
+      drawTableRows();
+    }
+
+    function drawTableRows() {
+      var thead = document.querySelector('#dataTable thead');
+      var tbody = document.querySelector('#dataTable tbody');
+      thead.innerHTML = '<tr>' + currentHeaders.map(function(h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>';
+
+      var total = filteredRows.length;
+      var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      var start = (currentPage - 1) * PAGE_SIZE;
+      var pageRows = filteredRows.slice(start, start + PAGE_SIZE);
+
+      tbody.innerHTML = pageRows.map(function(row) {
+        return '<tr>' + row.map(function(cell) { return '<td>' + formatCell(cell) + '</td>'; }).join('') + '</tr>';
+      }).join('');
+
+      var end = Math.min(start + PAGE_SIZE, total);
+      document.getElementById('pageInfo').textContent = 'عرض ' + (total ? start + 1 : 0) + ' - ' + end + ' من ' + total + ' (صفحة ' + currentPage + ' من ' + totalPages + ')';
+      document.getElementById('prevBtn').disabled = currentPage <= 1;
+      document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+    }
+
+    function formatCell(val) {
+      var s = String(val || '').trim();
+      if (!s) return '—';
+      if (s === 'شغال') return '<span class="badge badge-green">شغال</span>';
+      if (s === 'إقالة' || s === 'اقالة') return '<span class="badge badge-red">إقالة</span>';
+      if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0) {
+        return '<a class="sheet-link" href="' + s + '" target="_blank">فتح الرابط ↗</a>';
+      }
+      if (activeTabKey === 'hours' && (s.indexOf('%') !== -1 || s.indexOf('٪') !== -1)) {
+        var n = parseFloat(s.replace(/[%٪]/g, ''));
+        var cls = n >= 80 ? 'heat-high' : (n >= 50 ? 'heat-mid' : 'heat-low');
+        return '<span class="heat-cell ' + cls + '">' + esc(s) + '</span>';
+      }
+      return esc(s);
+    }
+
+    function changePage(d) { currentPage += d; drawTableRows(); }
+
+    /* ================= 5. LINKS CARDS ================= */
+    function renderCardsView(tab, rows) {
+      var cards = rows.map(function(row, idx) {
+        var title = '', url = '';
+        row.forEach(function(c) {
+          var v = String(c || '').trim();
+          if (v.indexOf('http://') === 0 || v.indexOf('https://') === 0) url = v;
+          else if (v && !title) title = v;
+        });
+        if (!title && !url) return '';
+        return '<div class="link-card">' +
+          '<div class="link-card-title">' + esc(title || 'رابط ' + (idx + 1)) + '</div>' +
+          '<div class="link-card-url">' + esc(url || '-') + '</div>' +
+          (url ? '<a class="link-card-btn" href="' + url + '" target="_blank">فتح رابط الرفع ↗</a>' : '') +
+        '</div>';
+      }).join('');
+
+      document.getElementById('contentArea').innerHTML = '<div class="panel">' +
+        '<div class="panel-header"><div><h2 class="panel-title">' + (isAr ? tab.ar : tab.en) + ' (' + rows.length + ')</h2>' +
+        '<p class="panel-sub">اضغط على أي رابط لفتحه في تبويب جديد</p></div></div>' +
+        '<div class="links-grid">' + cards + '</div></div>';
+    }
+
+    /* ================= UTILS ================= */
+    function uniqueVals(arr) {
+      var seen = {};
+      return arr.filter(function(v) { return v && !seen[v] && (seen[v] = true); });
+    }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+    function escAttr(s) {
+      return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function onErr(e) { setLoading(false); alert('حدث خطأ: ' + (e && e.message ? e.message : e)); }
+
+    function exportCSV() {
+      if (!currentHeaders.length) return;
+      var lines = [currentHeaders].concat(filteredRows).map(function(r) {
+        return r.map(function(c) { return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(',');
+      });
+      var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = activeTabKey + '.csv'; a.click();
+    }
+
+    function logout() {
+      document.getElementById('appView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'flex';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('userChip').style.display = 'none';
+      document.getElementById('refreshBtn').style.display = 'none';
+      document.getElementById('pinInput').value = '';
+      // [FIX] مسح الكاش عند تسجيل الخروج حتى لا تظهر بيانات المستخدم السابق عند دخول آخر
+      if (typeof __resetBackendCaches === 'function') __resetBackendCaches();
+      opsCache = null;
+      noShiftsCache = null;
+      complianceCache = null;
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      var isDark = document.body.classList.contains('dark');
+      document.getElementById('themeBtn').textContent = isDark ? '☀ الوضع الفاتح' : '☾ الوضع الداكن';
+    }
+
+    function toggleLang() {
+      isAr = !isAr;
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      document.getElementById('langBtn').textContent = isAr ? '文A EN' : '文A AR';
+      buildNav();
+    }
+  </script>
+</body>
+</html>
